@@ -35,6 +35,8 @@ lerna-debug.log*
 .stylelintcache
 .turbo/
 .vercel/
+__pycache__/
+*.py[cod]
 
 # Docker local overrides and runtime data
 docker-compose.override.yml

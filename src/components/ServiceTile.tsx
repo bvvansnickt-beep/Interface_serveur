@@ -1,0 +1,32 @@
+import { ArrowUpRight, AppWindow, Gamepad2, Globe, PanelsTopLeft } from "lucide-react";
+import { ImageLogo } from "@/components/ImageLogo";
+import { getLatencyColor, getServiceStateLabel } from "@/lib/metrics-format";
+import type { ServiceAvailabilityResult, ServiceConfig } from "@/types/homelab";
+
+interface ServiceTileProps {
+  service: ServiceConfig;
+  status?: ServiceAvailabilityResult;
+}
+
+const serviceLogos: Record<string, string> = { casaos: "casaos-light", romm: "romm-light" };
+
+function fallbackFor(service: ServiceConfig): typeof AppWindow {
+  if (service.id === "casaos") return PanelsTopLeft;
+  if (service.id === "romm") return Gamepad2;
+  if (service.id === "nuit-info") return Globe;
+  return AppWindow;
+}
+
+export function ServiceTile({ service, status }: ServiceTileProps): React.JSX.Element {
+  const online = status?.state === "online";
+  const latencyTone = getLatencyColor(status?.latencyMs ?? null, status?.state);
+  return (
+    <a className="service-tile" href={service.url} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir ${service.name} dans un nouvel onglet`}>
+      <ImageLogo reference={serviceLogos[service.id] ?? null} label={service.name} Fallback={fallbackFor(service)} className="service-tile__logo" />
+      <span className="service-tile__name">{service.name}</span>
+      <span className="service-tile__state"><i className={`mini-led mini-led--${online ? "online" : status ? "offline" : "unknown"}`} aria-hidden="true" />{getServiceStateLabel(status?.state)}</span>
+      <span className={`service-tile__latency tone-${latencyTone}`}>{online && status?.latencyMs !== null && status?.latencyMs !== undefined ? `${Math.round(status.latencyMs).toString().padStart(3, "0")} ms` : status?.state === "timeout" ? "TIMEOUT" : status?.state === "offline" ? "OFFLINE" : "--- ms"}</span>
+      <ArrowUpRight aria-hidden="true" size={13} className="service-tile__open" />
+    </a>
+  );
+}

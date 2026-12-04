@@ -32,13 +32,13 @@ Garder les composants d'interface dans `src/components/`, la logique d'accès r�
 - Valider à l'exécution le JSON chargé depuis le volume : le typage statique ne valide pas les données externes. Produire des erreurs de configuration explicites et sûres.
 - Donner des types de retour aux fonctions publiques et aux fonctions de traitement des données lorsque cela améliore la lisibilité.
 - Éviter les assertions non vérifiées et les valeurs implicites. Gérer explicitement les champs absents et les erreurs.
-- Ne jamais exposer au navigateur les chemins internes, les adresses des hôtes, les erreurs réseau brutes, les identifiants ou les secrets.
+- Ne jamais exposer au navigateur les chemins internes, les erreurs réseau brutes, les identifiants ou les secrets. Les seules adresses transmises à l'interface sont le champ `host` affiché et les URL de service déclarées nécessaires aux liens ; ne jamais transmettre `metricsUrl`.
 
 ## Configuration et réseau
 
 `config/servers.json` est chargé côté serveur à l'exécution, depuis `CONFIG_PATH` (par défaut `./config/servers.json`). Il est fourni au conteneur en lecture seule par un volume Compose. Ne pas importer ce fichier dans un Client Component et ne pas l'intégrer à l'image au build.
 
-Les vérifications des services passent exclusivement par les routes API serveur, notamment `GET /api/health`. Le navigateur appelle le portail même origine ; le serveur Next.js effectue ensuite les requêtes vers les services sur le LAN ou Tailscale. Cela évite CORS et empêche de publier la topologie réseau dans les bundles ou les réponses client. Toute future route `/api/metrics` suit les mêmes règles.
+Les vérifications des services et des agents passent exclusivement par les routes API serveur, notamment `GET /api/health` et `GET /api/metrics`. Le navigateur appelle le portail même origine ; le serveur Next.js effectue ensuite les requêtes vers les services sur le LAN ou Tailscale. Le JSON API ne contient ni adresse d'hôte ni URL d'agent. La route `/api/metrics` limite chaque agent à 1500 ms et les sondes de services à 2500 ms maximum.
 
 - N'effectuer aucune requête de sondage directement depuis le navigateur.
 - Limiter chaque requête sortante à 2500 ms maximum. Annuler la requête avec `AbortController` ou un mécanisme équivalent ; ne pas laisser les sondages bloquer la page.
@@ -46,7 +46,8 @@ Les vérifications des services passent exclusivement par les routes API serveur
 - Ne pas suivre les redirections vers une cible différente sans validation. N'envoyer aucun secret dans les sondages et ne pas désactiver la validation TLS.
 - Retourner un état borné (en ligne, hors ligne, délai dépassé ou erreur de configuration) et un temps de réponse si disponible. Une indisponibilité d'un service ne doit pas faire échouer le chargement global.
 - Ne pas renvoyer les messages d'exception bruts au client. Journaliser côté serveur uniquement les informations utiles, sans secrets.
-- Ne pas exposer de détails sur l'architecture dans les métadonnées publiques, logs client ou messages d'erreur.
+- Ne jamais exposer `metricsUrl`, de détails d'architecture superflus, de secrets ou d'erreurs brutes dans les bundles, réponses API, logs client ou messages d'erreur. La page affiche seulement les adresses et liens explicitement demandés par la configuration.
+- Le frontend actualise la télémétrie toutes les 5000 ms, suspend le polling lorsque l'onglet est masqué et conserve les dernières valeurs valides si une requête échoue.
 
 ## Interface
 

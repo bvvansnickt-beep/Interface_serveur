@@ -7,11 +7,23 @@ export interface ServiceConfig {
   description: string;
 }
 
+export interface HardwareConfig {
+  cpuModel?: string;
+  gpuModel?: string;
+  ramTotal?: string;
+  storage?: string;
+  os?: string;
+}
+
 export interface ServerConfig {
   id: string;
   name: string;
   host: string;
   description: string;
+  rackUnit?: string;
+  role?: string;
+  hardware?: HardwareConfig;
+  metricsUrl?: string;
   services: ServiceConfig[];
 }
 
@@ -38,4 +50,35 @@ export interface PortalHealthResponse {
     servicesTotal: number;
   };
   servers: ServerHealthResult[];
+}
+
+export type TelemetryStatus = "online" | "partial" | "offline" | "unconfigured";
+
+export interface MachineMetricsResult {
+  machineId: string;
+  status: TelemetryStatus;
+  online: boolean;
+  cpuPercent: number | null;
+  cpuTemp: number | null;
+  ramUsedGb: number | null;
+  ramTotalGb: number | null;
+  gpuPercent: number | null;
+  gpuTemp: number | null;
+  vramUsedGb: number | null;
+  vramTotalGb: number | null;
+  diskPercent: number | null;
+  uptime: string | null;
+}
+
+export interface ServiceAvailabilityResult {
+  serverId: string;
+  serviceId: string;
+  state: "online" | "offline" | "timeout" | "error";
+  latencyMs: number | null;
+}
+
+export interface MetricsApiResponse {
+  updatedAt: string;
+  machines: MachineMetricsResult[];
+  services: ServiceAvailabilityResult[];
 }

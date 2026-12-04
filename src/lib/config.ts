@@ -2,7 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { ServerConfig, ServiceConfig } from "@/types/homelab";
+import type { HardwareConfig, ServerConfig, ServiceConfig } from "@/types/homelab";
 
 const defaultPath = path.join(process.cwd(), "config", "servers.json");
 const examplePath = path.join(process.cwd(), "config", "servers.example.json");
@@ -43,6 +43,23 @@ function parseService(value: unknown, label: string): ServiceConfig {
   };
 }
 
+function parseOptionalString(value: unknown, label: string): string | undefined {
+  if (value === undefined) return undefined;
+  return requireString(value, label);
+}
+
+function parseHardware(value: unknown, label: string): HardwareConfig | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) throw new Error(`Configuration invalide : ${label} doit être un objet.`);
+  return {
+    cpuModel: parseOptionalString(value.cpuModel, `${label}.cpuModel`),
+    gpuModel: parseOptionalString(value.gpuModel, `${label}.gpuModel`),
+    ramTotal: parseOptionalString(value.ramTotal, `${label}.ramTotal`),
+    storage: parseOptionalString(value.storage, `${label}.storage`),
+    os: parseOptionalString(value.os, `${label}.os`),
+  };
+}
+
 function validateConfig(value: unknown): ServerConfig[] {
   if (!isRecord(value) || !Array.isArray(value.servers) || value.servers.length === 0) {
     throw new Error("Configuration invalide : servers doit être un tableau non vide.");
@@ -63,11 +80,27 @@ function validateConfig(value: unknown): ServerConfig[] {
       serviceIds.add(parsed.id);
       return parsed;
     });
+    const metricsUrl = parseOptionalString(entry.metricsUrl, `${label}.metricsUrl`);
+    if (metricsUrl) {
+      let parsedMetricsUrl: URL;
+      try {
+        parsedMetricsUrl = new URL(metricsUrl);
+      } catch {
+        throw new Error(`Configuration invalide : ${label}.metricsUrl doit être une URL absolue.`);
+      }
+      if ((parsedMetricsUrl.protocol !== "http:" && parsedMetricsUrl.protocol !== "https:") || parsedMetricsUrl.username || parsedMetricsUrl.password) {
+        throw new Error(`Configuration invalide : ${label}.metricsUrl doit être une URL HTTP(S) sans identifiants.`);
+      }
+    }
     return {
       id,
       name: requireString(entry.name, `${label}.name`),
       host: requireString(entry.host, `${label}.host`),
       description: requireString(entry.description, `${label}.description`),
+      rackUnit: parseOptionalString(entry.rackUnit, `${label}.rackUnit`),
+      role: parseOptionalString(entry.role, `${label}.role`),
+      hardware: parseHardware(entry.hardware, `${label}.hardware`),
+      metricsUrl,
       services,
     };
   });

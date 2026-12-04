@@ -1,161 +1,184 @@
-# Homelab Portal
+# Homelab Portal · Hardware Monitor
 
-Homelab Portal est un portail web privé pour accéder en un clic aux services auto-hébergés sur deux serveurs Debian. Les machines communiquent sur leur réseau privé Tailscale ; le portail fournit une interface unique pour CasaOS, les applications et les sites hébergés.
+Console privée de supervision pour trois unités d'infrastructure. L'interface reprend les codes d'une baie rack : façades métalliques, sérigraphie technique, LED physiques et jauges à segments. Les mesures proviennent d'agents Python légers installés sur les machines ; aucune valeur n'est simulée.
 
 ## Architecture
 
 ```text
-┌────────────────────┐       HTTPS/HTTP       ┌──────────────────────────┐
-│ Navigateur du LAN  │ ─────────────────────▶ │ Homelab Portal           │
-│ ou du réseau privé │                         │ Next.js :3000             │
-└────────────────────┘                         │ UI + routes API serveur  │
-                                               └────────────┬─────────────┘
-                                                            │
-                                        sondes HTTP côté serveur (≤ 2500 ms)
-                                                            │
-                                      Réseau privé Tailscale │
-                                  ┌─────────────────────────┴─────────────┐
-                                  ▼                                       ▼
-                    ┌────────────────────────┐             ┌────────────────────────┐
-                    │ Serveur principal       │             │ Serveur secondaire     │
-                    │ HP ProDesk 400 G5 Mini │             │ Debian                 │
-                    │ 100.112.141.10         │             │ adresse Tailscale       │
-                    └────────────────────────┘             └────────────────────────┘
+ Navigateur privé
+       │ même origine
+       ▼
+ Homelab Portal · Next.js :3000 ─────── Tailscale ───────┬─ U01 Debian :9101/metrics
+       │ /api/metrics                                     ├─ U02 Debian :9101/metrics
+       ├── métriques (GET, timeout 1 500 ms)               └─ U03 Windows :9101/metrics
+       └── sondes services (GET/HEAD, timeout court)
+              │
+              └── JSON normalisé sans URL d'agent
 ```
 
-Les requêtes de santé transitent par l'API Next.js. Le navigateur n'interroge donc jamais directement les services et ne reçoit pas leur topologie réseau.
+Les requêtes vers les agents et services sont effectuées par les routes Next.js, jamais depuis le navigateur. Les adresses `metricsUrl` ne sont pas incluses dans les propriétés client. Chaque machine est interrogée en parallèle ; une unité éteinte ou un service inaccessible n'empêche pas les autres résultats de s'afficher.
 
-## Fonctionnalités
+## Les trois unités
 
-### V1
+| Rack | Machine | Adresse Tailscale | Agent | Détails connus |
+|---|---|---|---|---|
+| U01 · MAIN SERVER | HP ProDesk 400 G5 Mini, Intel Core i3-9100T, Debian 13 | `100.112.141.10` | Linux | NVMe et `/mnt/stockage` ; CasaOS, RomM, Nuit de l'Info |
+| U02 · SECONDARY SERVER | Serveur headless Debian 13 | `100.84.54.88` | Linux | Hôte Docker ; Homelab Portal sur le port 3000 |
+| U03 · WORKSTATION GAMER | Workstation Gamer / Benot, Windows 11 | `100.76.32.72` | Windows | Ryzen 7 5700X, RTX 5060 Ti 8 Go, 16 Go DDR4 3600 MHz |
 
-- Vue unifiée des serveurs et raccourcis vers CasaOS, Immich, Nextcloud, RomM, Jellyfin, AdGuard Home, Vaultwarden et les sites Nginx.
-- Configuration déclarative de serveurs et services dans `config/servers.json`, modifiable sans reconstruire l'image.
-- Indicateur d'état via `/api/health`, avec sondes côté serveur et délais bornés.
-- Interface sombre, responsive, recherche globale et raccourci clavier `/`.
+La configuration personnelle complète se trouve dans `config/servers.json`, ignoré par Git. Elle est incluse ici uniquement dans le checkout local. Le dépôt ne versionne que `config/servers.example.json`, un exemple générique.
 
-### Feuille de route V2
+## Démarrage du portail
 
-- Métriques CPU, RAM, température et espace disque via `/api/metrics`.
-- Authentification par PIN pour protéger l'accès au portail.
-- Actions d'administration encadrées : Wake-on-LAN et redémarrage de conteneurs.
-
-Les actions d'administration devront être authentifiées et autorisées côté serveur avant leur activation.
-
-## Infrastructure de référence
-
-| Serveur | Matériel / OS | Adresse Tailscale | Stockage |
-|---|---|---|---|
-| Principal | HP ProDesk 400 G5 Mini, Intel Core i3-9100T, 8 à 16 Go RAM | `100.112.141.10` | SSD NVMe système et AppData ; disque USB 3.0 monté dans `/mnt/stockage` pour médias et sauvegardes |
-| Secondaire | PC serveur sous Debian | À configurer, par exemple `100.x.x.x` | À renseigner selon l'installation |
-
-## Prérequis
-
-- Node.js compatible avec la version de Next.js retenue et npm pour le développement local.
-- Docker Engine et le plugin Docker Compose sur le serveur de déploiement.
-- Accès Tailscale fonctionnel depuis l'hôte qui exécute le portail vers les services configurés.
-- Un fichier privé `config/servers.json` créé à partir de `config/servers.example.json`.
-
-## Installation locale
-
-1. Cloner le dépôt et se placer à sa racine.
-2. Créer la configuration locale et l'environnement :
-
-   ```bash
-   cp config/servers.example.json config/servers.json
-   cp .env.example .env.local
-   ```
-
-3. Modifier `config/servers.json` avec les adresses et ports réellement accessibles depuis la machine de développement. Ne pas commiter ce fichier. S'il est absent, l'application démarre avec la configuration d'exemple.
-4. Installer les dépendances une fois le `package.json` applicatif présent, puis lancer :
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-5. Ouvrir `http://localhost:3000`.
-
-Le dépôt est actuellement cadré par ses fichiers fondateurs ; les scripts ne seront disponibles qu'après l'ajout du code applicatif et de son `package.json`.
-
-## Déploiement sur Debian / CasaOS avec Docker
-
-Sur l'hôte Docker, cloner le dépôt dans un répertoire persistant, par exemple `/opt/homelab-portal`, puis préparer les fichiers privés :
+Prérequis : Node.js pris en charge par Next.js, npm, puis Docker Engine et Compose sur l'hôte de production.
 
 ```bash
-cd /opt/homelab-portal
-cp config/servers.example.json config/servers.json
-cp .env.example .env
+npm ci
+npm run dev
 ```
 
-Modifier `config/servers.json` et `.env` selon l'installation. Vérifier que le conteneur peut joindre les IP Tailscale des serveurs. Le fichier `docker-compose.yml` publie le port `3000` par défaut et monte `./config` en lecture seule ; la configuration sera lue à l'exécution. Puis lancer :
+Ouvrir `http://localhost:3000`. Les mesures restent `--` tant que les agents ne sont pas joignables. En production :
 
 ```bash
 docker compose config
 docker compose up -d --build
-docker compose logs -f
+docker compose logs -f homelab-portal
 ```
 
-Dans CasaOS, le portail peut être ajouté comme application Docker Compose en pointant vers le dépôt ou vers son fichier Compose, selon la version installée. Pour un accès distant, préférer le réseau privé Tailscale ou un reverse proxy configuré avec authentification et TLS. Ne pas publier directement sur Internet les interfaces d'administration comme Vaultwarden ou AdGuard Home.
-
-### Mise à jour rapide
-
-Depuis le répertoire du dépôt sur le serveur :
+Compose publie le portail sur `3000`, monte `./config` en lecture seule et utilise un conteneur non privilégié. Le port 9101 n'est pas publié par Compose : les agents doivent être joignables par Tailscale depuis l'hôte qui exécute Next.js. Pour mettre à jour l'application :
 
 ```bash
 git pull && docker compose up -d --build
 ```
 
-Le volume `config` conserve la configuration privée lors des reconstructions. Sauvegarder ce répertoire séparément et vérifier les changements de format lors d'une mise à jour.
+Le montage de configuration reste en place pendant la reconstruction. `config/servers.json` ne doit jamais être commité. Comme il est ignoré par Git, transférez la copie privée préparée dans ce checkout vers l'hôte de déploiement par un canal Tailscale/SSH de confiance, puis protégez-la :
 
-## Configuration des serveurs et services
-
-Le fichier `config/servers.json` contient un objet JSON avec une propriété `servers`, un tableau de serveurs. Chaque serveur porte un `id` stable, un nom, une adresse d'hôte et éventuellement une description. `services` contient ses services ; chaque service a un `id`, un nom, une URL complète, une icône Lucide, une catégorie et une description. Les URL doivent être joignables depuis le processus Next.js.
-
-Exemple de structure (les commentaires sont explicatifs et ne sont pas à copier : JSON n'autorise pas les commentaires) :
-
-```json
-{
-  "servers": [
-    {
-      "id": "principal",
-      "name": "HP ProDesk 400 G5 Mini",
-      "host": "100.112.141.10",
-      "description": "Debian, Docker et CasaOS",
-      "services": [
-        {
-          "id": "jellyfin",
-          "name": "Jellyfin",
-          "url": "http://100.112.141.10:8096",
-          "icon": "Clapperboard",
-          "category": "Médias",
-          "description": "Films et séries"
-        }
-      ]
-    }
-  ]
-}
+```bash
+scp config/servers.json utilisateur@100.84.54.88:/opt/homelab-portal/config/servers.json
+ssh utilisateur@100.84.54.88 'chmod 600 /opt/homelab-portal/config/servers.json'
 ```
 
-Les noms d'icône doivent appartenir au catalogue d'icônes pris en charge par l'interface. Utiliser des identifiants uniques pour les serveurs et services. Garder les adresses, ports, noms DNS et chemins personnels dans le `servers.json` local ; seuls des exemples peuvent figurer dans le dépôt.
+Adaptez l'utilisateur et l'hôte à votre installation ; ne remplacez pas ce fichier par l'exemple générique si vous souhaitez superviser les trois unités.
 
-Une instance complète de démonstration est fournie dans [`config/servers.example.json`](config/servers.example.json). Après l'avoir copiée, répartir les services sur les serveurs réellement utilisés, puis remplacer les valeurs d'exemple du serveur secondaire.
+## Configuration
 
-## Variables d'environnement
+`config/servers.json` contient un objet `{ "servers": [...] }`. Les propriétés historiques `id`, `name`, `host`, `description` et `services` restent prises en charge.
 
-Voir [`.env.example`](.env.example). `PORT` définit le port d'écoute du portail, `CONFIG_PATH` le chemin du JSON côté serveur et `REFRESH_INTERVAL_MS` la fréquence de rafraîchissement de l'interface. Les variables de PIN et jetons API sont réservées aux fonctionnalités futures ; ne pas les renseigner tant qu'elles ne sont pas implémentées. Ne jamais préfixer une variable serveur secrète par `NEXT_PUBLIC_`.
+| Propriété | Requise | Description |
+|---|---:|---|
+| `id`, `name`, `host`, `description`, `services` | Oui | Identité stable, libellé, IP Tailscale, description et liste de services |
+| `rackUnit` | Non | Position du panneau, par exemple `U01` |
+| `role` | Non | Signalétique, par exemple `MAIN SERVER` |
+| `metricsUrl` | Non | URL HTTP(S) de l'agent, par exemple `http://100.112.141.10:9101/metrics` |
+| `hardware` | Non | Informations matérielles connues ; chaque propriété est facultative |
+| `hardware.cpuModel`, `gpuModel`, `ramTotal`, `storage`, `os` | Non | Modèle ou description de la ressource, sans valeur déduite |
+| `services[]` | Oui | Services déclarés avec `id`, `name`, `url`, `icon`, `category`, `description` |
 
-## Vérification
+L'exemple générique `config/servers.example.json` montre ces champs sans contenir les IP ou services personnels. Le chargeur valide le JSON et les URL HTTP(S) côté serveur. Si `servers.json` manque, l'application se replie sur l'exemple. Une URL d'agent absente signifie `unconfigured`, et non une machine en ligne.
 
-Une fois l'application et ses dépendances en place, les commandes de référence sont :
+## API et télémétrie
+
+`GET /api/metrics` renvoie `updatedAt`, la liste `machines` et l'état/latence de chaque service. Chaque machine comporte `machineId`, `online`, `status` (`online`, `partial`, `offline`, `unconfigured`), et les mesures `cpuPercent`, `cpuTemp`, `ramUsedGb`, `ramTotalGb`, `gpuPercent`, `gpuTemp`, `vramUsedGb`, `vramTotalGb`, `diskPercent`, `uptime`. Toute mesure inconnue est `null`. Un agent qui répond avec quelques champs manquants reste en ligne avec l'état `partial`.
+
+La route interroge simultanément les agents, avec un timeout de 1 500 ms par machine, et les services web avec le contrôle court existant. Les redirections d'agents ne sont pas suivies. Un timeout, un JSON illisible ou une panne réseau rend seulement l'agent correspondant indisponible. Les sondes de service gardent leur propre timeout. `GET /api/health` reste disponible pour la santé générale des services.
+
+Le portail récupère immédiatement les mesures puis les actualise toutes les cinq secondes. Il conserve les dernières valeurs si une actualisation échoue, n'empile pas de requêtes, annule la requête lors du démontage et suspend les appels périodiques lorsque l'onglet est masqué. Le bouton de rafraîchissement lance une collecte immédiate.
+
+## Installation de l'agent Linux (U01 et U02)
+
+L'agent `scripts/linux-agent.py` n'utilise que la bibliothèque standard Python et expose `/health` et `/metrics` sur le port 9101. Il lit `/proc/stat`, `/proc/meminfo`, les capteurs CPU identifiables, `/proc/uptime`, interroge `nvidia-smi` avec un délai court s'il existe, et utilise `statvfs` pour les disques. Le premier échantillon CPU renvoie `null`, car aucune différence temporelle n'est encore disponible. Température/GPU indisponibles restent `null`.
+
+Pour U01, copier les deux fichiers sur la machine :
+
+```bash
+sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin homelab-metrics
+sudo install -d -o root -g root -m 0755 /opt/homelab-metrics
+sudo install -o root -g root -m 0755 scripts/linux-agent.py /opt/homelab-metrics/linux-agent.py
+sudo install -o root -g root -m 0644 scripts/homelab-metrics.service /etc/systemd/system/homelab-metrics.service
+```
+
+Le service déclare le bind Tailscale U01 `100.112.141.10`. Pour U02, modifier `HOMELAB_METRICS_HOST` dans la copie du fichier unit en `100.84.54.88`. Vérifier que Tailscale est installé et connecté, puis activer le service :
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now homelab-metrics
+sudo systemctl status homelab-metrics
+sudo journalctl -u homelab-metrics -f
+curl http://100.112.141.10:9101/health
+curl http://100.112.141.10:9101/metrics
+```
+
+U02 doit remplacer l'adresse dans les deux commandes `curl`. Le fichier systemd lance Python sans privilèges root, redémarre après crash, active `NoNewPrivileges`, `ProtectSystem`, `ProtectHome` et `PrivateTmp`, et attend le réseau/Tailscale.
+
+### Stockage et pare-feu Linux
+
+`HOMELAB_DISK_PATHS` accepte une liste séparée par virgules, par défaut `/,/mnt/stockage`. Les chemins sur un même périphérique (`st_dev`) sont dédupliqués. L'agent additionne les octets utilisés et la capacité totale de chaque périphérique distinct, puis calcule le ratio global pondéré ; il ne fait pas une moyenne non pondérée des pourcentages. Un chemin absent ou illisible est omis. Modifiez l'environnement dans le fichier systemd si le stockage est monté ailleurs.
+
+L'agent Linux est lié à son adresse Tailscale dédiée, pas à toutes les interfaces. En complément, si U02 héberge le portail, limiter le port entrant à son IP Tailscale (adapter l'interface ou la règle au pare-feu installé) :
+
+```bash
+sudo ufw allow in on tailscale0 from 100.84.54.88 to any port 9101 proto tcp
+sudo ufw status numbered
+```
+
+Ne créez aucune règle de redirection de port sur le routeur Internet. Vérifiez qu'aucune règle large existante ne rend 9101 accessible depuis le LAN/WAN.
+
+## Installation de l'agent Windows (U03)
+
+`scripts/windows-agent.py` utilise `GetSystemTimes`, `GlobalMemoryStatusEx`, `GetDiskFreeSpaceExW` et `GetTickCount64` via `ctypes`. Le CPU est calculé par différence d'échantillons ; son premier résultat est `null`. La température CPU n'est pas simulée et reste `null`. Si `nvidia-smi` est absent ou échoue, les quatre champs GPU restent `null` sans bloquer CPU/RAM/disque/uptime. Les logs tournants sont écrits sous `%LOCALAPPDATA%\HomelabPortal\logs`.
+
+Installer Python 3, puis ouvrir PowerShell et tester le script :
+
+```powershell
+py -3 --version
+py -3 .\scripts\windows-agent.py
+```
+
+Vérifier depuis le poste ou depuis le portail que Tailscale est actif :
+
+```powershell
+Invoke-RestMethod http://100.76.32.72:9101/health
+Invoke-RestMethod http://100.76.32.72:9101/metrics
+```
+
+### Démarrage automatique et pare-feu Windows
+
+Dans le Planificateur de tâches, créer une tâche (et non une tâche de console visible) :
+
+1. Déclencheur **Au démarrage** ou **À l'ouverture de session** de l'utilisateur qui exécute l'agent.
+2. Action **Démarrer un programme** : `pythonw.exe` de la même installation Python, avec `scripts\windows-agent.py` en argument et le dossier du dépôt en répertoire de démarrage.
+3. Sélectionner **Exécuter que l'utilisateur soit connecté ou non** si l'accès au GPU et au réseau est confirmé dans ce contexte ; sinon utiliser le déclencheur d'ouverture de session.
+4. Dans les paramètres, activer le redémarrage après échec et éviter plusieurs instances simultanées.
+
+Pour trouver le chemin Python : `py -3 -c "import sys; print(sys.executable)"`; `pythonw.exe` se trouve dans le même répertoire. Restreindre l'entrée au portail (ici U02) sur le réseau Tailscale :
+
+```powershell
+New-NetFirewallRule -DisplayName "Homelab metrics from Tailscale portal" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 9101 -RemoteAddress 100.84.54.88 -Profile Any
+```
+
+Si le portail est hébergé ailleurs, remplacer `100.84.54.88` par son adresse Tailscale. Examiner les règles entrantes préexistantes et ne pas créer d'autorisation générique ou de transfert Internet pour le port 9101.
+
+## Contrôles et dépannage
 
 ```bash
 npx tsc --noEmit
 npm run lint
 npm run build
-docker compose config
+python3 -m unittest scripts.test_agents
+curl http://100.112.141.10:9101/health
+curl http://100.112.141.10:9101/metrics
+curl http://localhost:3000/api/metrics
 ```
 
-## Fichiers privés
+| Symptôme | Vérification |
+|---|---|
+| Unité `OFFLINE` | `tailscale status`, `systemctl status homelab-metrics`, IP configurée dans `metricsUrl`, bind de l'agent et pare-feu source/interface |
+| U03 `POWER OFF // STANDBY` | L'agent ne répond pas ; l'interface conserve la fiche matérielle et ne prétend pas mesurer la prise connectée |
+| Mesures GPU `--` | Tester `nvidia-smi`; vérifier pilote NVIDIA, PATH et accès GPU de l'utilisateur du service/de la tâche |
+| Température CPU `--` | Aucun capteur CPU identifiable ou lecture refusée ; la valeur reste volontairement indisponible |
+| CPU `--` au premier appel | Normal : il faut deux échantillons de `/metrics` pour calculer une différence |
+| Disque secondaire absent | Vérifier le montage `/mnt/stockage`, `HOMELAB_DISK_PATHS` et les permissions de traversée |
+| Service `TIMEOUT` | Tester son URL depuis l'hôte Next.js et vérifier DNS/Tailscale, pare-feu, port et état du conteneur |
+| API 500 | Vérifier que `config/servers.json` est un JSON valide monté dans `/app/config` et que les URLs ont le schéma `http` ou `https` |
 
-`config/servers.json`, `.env` et `.env.local` sont ignorés par Git. Ne pas y placer d'identifiants en clair si une solution de secrets appropriée est disponible ; les exemples ne doivent contenir aucune donnée d'accès réelle.
+Les icônes CasaOS et RomM utilisent leurs SVG clair publiés par [selfh.st/icons](https://github.com/selfhst/icons) ; les autres services ont un pictogramme de secours cohérent. Les fichiers d'icône sont chargés depuis le CDN et basculent sur le fallback Lucide en cas d'échec. Les logos du dépôt selfh.st/icons sont sous licence CC BY 4.0 ; voir son fichier de licence pour les conditions d'attribution.

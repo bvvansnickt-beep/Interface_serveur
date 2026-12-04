@@ -1,0 +1,30 @@
+[Unit]
+Description=Homelab hardware metrics agent
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homelab-metrics
+Group=homelab-metrics
+WorkingDirectory=/opt/homelab-metrics
+Environment=HOMELAB_METRICS_HOST=100.112.141.10
+Environment=HOMELAB_METRICS_PORT=9101
+Environment=HOMELAB_DISK_PATHS=/,/mnt/stockage
+ExecStart=/usr/bin/python3 /opt/homelab-metrics/linux-agent.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadOnlyPaths=/proc /sys
+
+[Install]
+WantedBy=multi-user.target

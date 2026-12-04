@@ -13,7 +13,7 @@ services:
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       CONFIG_PATH: /app/config/servers.json
-      REFRESH_INTERVAL_MS: ${REFRESH_INTERVAL_MS:-30000}
+      REFRESH_INTERVAL_MS: ${REFRESH_INTERVAL_MS:-5000}
     volumes:
       - ./config:/app/config:ro
     healthcheck:
