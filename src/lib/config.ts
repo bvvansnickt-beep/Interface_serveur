@@ -1,0 +1,98 @@
+import "server-only";
+
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { ServerConfig, ServiceConfig } from "@/types/homelab";
+
+const defaultPath = path.join(process.cwd(), "config", "servers.json");
+const examplePath = path.join(process.cwd(), "config", "servers.example.json");
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireString(value: unknown, pathLabel: string): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new Error(`Configuration invalide : ${pathLabel} doit être une chaîne non vide.`);
+  }
+  return value.trim();
+}
+
+function parseService(value: unknown, label: string): ServiceConfig {
+  if (!isRecord(value)) throw new Error(`Configuration invalide : ${label} doit être un objet.`);
+  const url = requireString(value.url, `${label}.url`);
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    throw new Error(`Configuration invalide : ${label}.url doit être une URL absolue.`);
+  }
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    throw new Error(`Configuration invalide : ${label}.url doit utiliser HTTP ou HTTPS.`);
+  }
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error(`Configuration invalide : ${label}.url ne doit pas contenir d'identifiants.`);
+  }
+  return {
+    id: requireString(value.id, `${label}.id`),
+    name: requireString(value.name, `${label}.name`),
+    url,
+    icon: requireString(value.icon, `${label}.icon`),
+    category: requireString(value.category, `${label}.category`),
+    description: requireString(value.description, `${label}.description`),
+  };
+}
+
+function validateConfig(value: unknown): ServerConfig[] {
+  if (!isRecord(value) || !Array.isArray(value.servers) || value.servers.length === 0) {
+    throw new Error("Configuration invalide : servers doit être un tableau non vide.");
+  }
+  const serverIds = new Set<string>();
+  const serviceIds = new Set<string>();
+  return value.servers.map((entry: unknown, index: number): ServerConfig => {
+    const label = `servers[${index}]`;
+    if (!isRecord(entry) || !Array.isArray(entry.services)) {
+      throw new Error(`Configuration invalide : ${label} doit contenir un tableau services.`);
+    }
+    const id = requireString(entry.id, `${label}.id`);
+    if (serverIds.has(id)) throw new Error(`Configuration invalide : identifiant serveur dupliqué (${id}).`);
+    serverIds.add(id);
+    const services = entry.services.map((service: unknown, serviceIndex: number) => {
+      const parsed = parseService(service, `${label}.services[${serviceIndex}]`);
+      if (serviceIds.has(parsed.id)) throw new Error(`Configuration invalide : identifiant service dupliqué (${parsed.id}).`);
+      serviceIds.add(parsed.id);
+      return parsed;
+    });
+    return {
+      id,
+      name: requireString(entry.name, `${label}.name`),
+      host: requireString(entry.host, `${label}.host`),
+      description: requireString(entry.description, `${label}.description`),
+      services,
+    };
+  });
+}
+
+async function readConfig(filePath: string): Promise<ServerConfig[]> {
+  const content = await readFile(filePath, "utf8");
+  let data: unknown;
+  try {
+    data = JSON.parse(content) as unknown;
+  } catch {
+    throw new Error("Le fichier de configuration JSON est mal formé.");
+  }
+  return validateConfig(data);
+}
+
+export async function getServersConfig(): Promise<ServerConfig[]> {
+  const configuredPath = process.env.CONFIG_PATH || defaultPath;
+  const configPath = path.isAbsolute(configuredPath) ? configuredPath : path.resolve(process.cwd(), configuredPath);
+  try {
+    return await readConfig(configPath);
+  } catch (error: unknown) {
+    if (isRecord(error) && error.code === "ENOENT" && configPath === defaultPath) {
+      return readConfig(examplePath);
+    }
+    throw error;
+  }
+}

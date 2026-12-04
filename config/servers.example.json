@@ -1,0 +1,84 @@
+{
+  "servers": [
+    {
+      "id": "principal",
+      "name": "HP ProDesk 400 G5 Mini",
+      "host": "100.112.141.10",
+      "description": "Serveur principal Debian, Docker et CasaOS. SSD NVMe pour le système et AppData ; stockage USB monté dans /mnt/stockage.",
+      "services": [
+        {
+          "id": "casaos",
+          "name": "CasaOS",
+          "url": "http://100.112.141.10:80",
+          "icon": "PanelsTopLeft",
+          "category": "Administration",
+          "description": "Tableau de bord des applications Docker"
+        },
+        {
+          "id": "immich",
+          "name": "Immich",
+          "url": "http://100.112.141.10:2283",
+          "icon": "Images",
+          "category": "Photos",
+          "description": "Gestion et sauvegarde des photos et vidéos"
+        },
+        {
+          "id": "nextcloud",
+          "name": "Nextcloud",
+          "url": "http://100.112.141.10:8080",
+          "icon": "Cloud",
+          "category": "Productivité",
+          "description": "Fichiers, agenda et collaboration"
+        },
+        {
+          "id": "romm",
+          "name": "RomM",
+          "url": "http://100.112.141.10:8081",
+          "icon": "Gamepad2",
+          "category": "Jeux",
+          "description": "Bibliothèque de jeux rétro"
+        },
+        {
+          "id": "jellyfin",
+          "name": "Jellyfin",
+          "url": "http://100.112.141.10:8096",
+          "icon": "Clapperboard",
+          "category": "Médias",
+          "description": "Serveur de films, séries et musique"
+        }
+      ]
+    },
+    {
+      "id": "secondaire",
+      "name": "Serveur Secondaire",
+      "host": "100.x.x.x",
+      "description": "Serveur Debian secondaire ; remplacer l'adresse Tailscale d'exemple après configuration.",
+      "services": [
+        {
+          "id": "adguard-home",
+          "name": "AdGuard Home",
+          "url": "http://100.x.x.x:3000",
+          "icon": "ShieldCheck",
+          "category": "Réseau",
+          "description": "DNS local et blocage des publicités (interface d'administration)"
+        },
+        {
+          "id": "vaultwarden",
+          "name": "Vaultwarden",
+          "url": "http://100.x.x.x:8082",
+          "icon": "KeyRound",
+          "category": "Sécurité",
+          "description": "Coffre de mots de passe compatible Bitwarden"
+        },
+        {
+          "id": "site-nginx",
+          "name": "Site Web Nginx",
+          "url": "http://100.x.x.x:8080",
+          "icon": "Globe",
+          "category": "Web",
+          "description": "Site statique servi par Nginx"
+        }
+      ]
+    }
+  ]
+}
