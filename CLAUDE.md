@@ -51,7 +51,7 @@ Les vérifications des services et des agents passent exclusivement par les rout
 
 ## Interface
 
-Créer une interface moderne, sobre, sombre par défaut et responsive, utilisable au clavier et sur petit écran. Respecter les contrastes, les états de focus visibles, les libellés accessibles et les préférences de mouvement réduit. Utiliser Tailwind CSS pour les styles et `lucide-react` pour les icônes ; les noms d'icône de la configuration doivent être résolus au travers d'une liste autorisée, jamais rendus comme HTML.
+Créer une interface de contrôle matérielle, sobre, sombre par défaut et responsive, inspirée d'une baie rack et utilisable au clavier comme sur petit écran. Structurer la page avec une barre système compacte, une synthèse d'infrastructure issue exclusivement des métriques disponibles, puis des façades rack horizontales qui regroupent identité, télémétrie et services de chaque nœud. Respecter les contrastes, les états de focus visibles, les libellés accessibles et les préférences de mouvement réduit. Ne jamais présenter de métrique calculée à partir d'une donnée absente ni de valeur décorative comme une mesure réelle. Utiliser Tailwind CSS pour les styles et `lucide-react` pour les icônes ; les noms d'icône de la configuration doivent être résolus au travers d'une liste autorisée, jamais rendus comme HTML.
 
 La recherche globale doit être accessible par le raccourci `/`. Ne pas intercepter ce raccourci quand l'utilisateur saisit déjà dans un champ, une zone éditable ou un élément de formulaire. Prévoir un moyen visible d'ouvrir la recherche et une fermeture accessible au clavier.
 

@@ -1,4 +1,5 @@
 import { Activity, Cpu, Database, HardDrive, MemoryStick, Monitor, Thermometer, Timer } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { SegmentGauge } from "@/components/SegmentGauge";
 import { ServiceTile } from "@/components/ServiceTile";
 import { formatGb, formatPercent, formatTemperature, getTemperatureColor } from "@/lib/metrics-format";
@@ -9,6 +10,13 @@ interface RackUnitProps {
   metrics?: MachineMetricsResult;
   services: ServiceAvailabilityResult[];
   index: number;
+  hasSnapshot: boolean;
+}
+
+interface HardwareRowProps {
+  icon: LucideIcon;
+  label: string;
+  value?: string;
 }
 
 function ratio(used: number | null, total: number | null): number | null {
@@ -16,68 +24,91 @@ function ratio(used: number | null, total: number | null): number | null {
   return Math.max(0, Math.min(100, (used / total) * 100));
 }
 
-function StaticSpec({ icon: Icon, label, value }: { icon: typeof Cpu; label: string; value?: string }): React.JSX.Element | null {
+function HardwareRow({ icon: Icon, label, value }: HardwareRowProps): React.JSX.Element | null {
   if (!value) return null;
-  return <div className="spec-row"><Icon aria-hidden="true" size={13} /><span>{label}</span><strong title={value}>{value}</strong></div>;
+  return <div className="hardware-row"><Icon aria-hidden="true" size={13} /><span>{label}</span><strong title={value}>{value}</strong></div>;
 }
 
-export function RackUnit({ server, metrics, services, index }: RackUnitProps): React.JSX.Element {
+function Temperature({ label, value, kind }: { label: string; value: number | null; kind: "cpu" | "gpu" }): React.JSX.Element {
+  const tone = getTemperatureColor(value, kind);
+  return <div className="temperature-readout"><Thermometer aria-hidden="true" size={13} /><span>{label}</span><strong className={"mono tone-" + tone}>{formatTemperature(value)}</strong></div>;
+}
+
+export function RackUnit({ server, metrics, services, index, hasSnapshot }: RackUnitProps): React.JSX.Element {
   const isOnline = metrics?.online === true;
   const stateUnknown = !metrics || metrics.status === "unconfigured";
   const ramPercent = ratio(metrics?.ramUsedGb ?? null, metrics?.ramTotalGb ?? null);
-  const vramPercent = ratio(metrics?.vramUsedGb ?? null, metrics?.vramTotalGb ?? null);
+  const gpuValues = [metrics?.gpuPercent ?? null, metrics?.gpuTemp ?? null, metrics?.vramUsedGb ?? null, metrics?.vramTotalGb ?? null];
+  const hasGpu = Boolean(server.hardware?.gpuModel || gpuValues.some((value) => value !== null));
   const overloaded = isOnline && [metrics.cpuPercent, metrics.gpuPercent, metrics.diskPercent, ramPercent].some((value) => value !== null && value >= 90);
   const state = stateUnknown ? "unknown" : !isOnline ? "offline" : overloaded ? "attention" : metrics.status === "partial" ? "partial" : "online";
-  const isWorkstation = server.rackUnit === "U03";
+  const stateText = state === "online" ? "EN LIGNE" : state === "partial" ? "MESURES PARTIELLES" : state === "attention" ? "CHARGE ÉLEVÉE" : state === "offline" ? "HORS LIGNE" : "INCONNU";
+  const stateSubline = state === "online" ? "AGENT CONNECTÉ" : state === "partial" ? "AGENT CONNECTÉ · DONNÉES INCOMPLÈTES" : state === "attention" ? "RESSOURCE ≥ 90 %" : state === "offline" ? "AGENT INJOIGNABLE" : "EN ATTENTE DU PREMIER RELEVÉ";
   const hardware = server.hardware;
+  const serviceCount = server.services.length;
+  const onlineServices = hasSnapshot ? services.filter((service) => service.serverId === server.id && service.state === "online").length : null;
+  const serial = "HL-" + (server.rackUnit ?? String(index + 1).padStart(2, "0")) + "-" + server.id.slice(0, 4).toUpperCase();
 
   return (
-    <article className={`rack-unit rack-unit--${state}`} aria-labelledby={`unit-title-${server.id}`}>
-      <span className="rack-ear rack-ear--left" aria-hidden="true"><i /><i /></span>
-      <span className="rack-ear rack-ear--right" aria-hidden="true"><i /><i /></span>
+    <article className={"rack-unit rack-unit--" + state} aria-labelledby={"unit-title-" + server.id}>
+      <span className="rack-screw rack-screw--top" aria-hidden="true" />
+      <span className="rack-screw rack-screw--bottom" aria-hidden="true" />
       <div className="rack-face">
-        <div className="rack-topline"><span>HOMELAB INFRASTRUCTURE</span><span>UNIT {String(index + 1).padStart(2, "0")} / 03</span></div>
-        <div className="rack-heading">
-          <span className={`led led--${state}`} aria-hidden="true" />
-          <div className="rack-ident">
-            <div className="rack-role"><strong>{server.rackUnit ?? `U${String(index + 1).padStart(2, "0")}`}</strong><span>{"//"}</span>{server.role ?? "SERVER UNIT"}</div>
-            <h2 id={`unit-title-${server.id}`}>{server.name}</h2>
-            <p className="rack-address mono">{server.host}</p>
-            <p className="rack-os">{hardware?.os ?? "OS NOT CONFIGURED"}{server.description ? ` // ${server.description}` : ""}</p>
-          </div>
-          <div className={`state-stamp state-stamp--${state}`}>
-            <span>{state === "online" ? "SYSTEM ONLINE" : state === "partial" ? "PARTIAL METRICS" : state === "attention" ? "LOAD ATTENTION" : state === "offline" ? (isWorkstation ? "POWER OFF // STANDBY" : "UNIT OFFLINE") : "TELEMETRY UNKNOWN"}</span>
-            <small>{state === "online" ? "AGENT CONNECTED" : state === "partial" ? "AGENT CONNECTED · SENSOR DATA N/A" : state === "attention" ? "RESOURCE ≥ 90%" : state === "offline" ? (isWorkstation ? "AC SMART PLUG / STANDBY" : "AGENT UNREACHABLE") : "AGENT NOT CONFIGURED"}</small>
-          </div>
+        <div className="rack-unit-topline">
+          <span>{serial}</span>
+          <span>19 IN · 1U · {String(index + 1).padStart(2, "0")} / 03</span>
         </div>
 
-        <div className="rack-divider"><span>HARDWARE SPECIFICATION</span><i /></div>
-        <div className="spec-grid">
-          <StaticSpec icon={Cpu} label="CPU" value={hardware?.cpuModel} />
-          <StaticSpec icon={Monitor} label="GPU" value={hardware?.gpuModel} />
-          <StaticSpec icon={MemoryStick} label="MEMORY" value={hardware?.ramTotal} />
-          <StaticSpec icon={HardDrive} label="STORAGE" value={hardware?.storage} />
-          {!hardware?.cpuModel && !hardware?.gpuModel && !hardware?.ramTotal && !hardware?.storage && !hardware?.os && <span className="spec-empty">HARDWARE DATA NOT CONFIGURED</span>}
+        <div className="rack-layout">
+          <section className="rack-identity" aria-label={"Identité matérielle " + server.name}>
+            <div className="rack-status-row">
+              <i className={"led led--" + state} aria-hidden="true" />
+              <strong className={"unit-state unit-state--" + state}>{stateText}</strong>
+              <span className="rack-agent">{metrics?.online ? "AGENT / OK" : metrics?.status === "offline" ? "AGENT / LOST" : "AGENT / —"}</span>
+            </div>
+            <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>//</span>{server.role ?? "NŒUD SERVEUR"}</p>
+            <h3 id={"unit-title-" + server.id}>{server.name}</h3>
+            <p className="rack-description">{server.description || "Aucune description renseignée."}</p>
+            <p className="rack-address mono">{server.host}<span>TAILSCALE</span></p>
+            <p className="rack-system">{hardware?.os ?? "SYSTÈME NON RENSEIGNÉ"}</p>
+            <div className="hardware-specs">
+              <HardwareRow icon={Cpu} label="CPU" value={hardware?.cpuModel} />
+              <HardwareRow icon={Monitor} label="GPU" value={hardware?.gpuModel} />
+              <HardwareRow icon={MemoryStick} label="RAM" value={hardware?.ramTotal} />
+              <HardwareRow icon={HardDrive} label="STOCKAGE" value={hardware?.storage} />
+              {!hardware?.cpuModel && !hardware?.gpuModel && !hardware?.ramTotal && !hardware?.storage && <span className="hardware-empty">SPÉCIFICATIONS NON CONFIGURÉES</span>}
+            </div>
+          </section>
+
+          <section className={"rack-telemetry" + (!isOnline ? " rack-telemetry--idle" : "")} aria-label={"Télémétrie de " + server.name}>
+            <div className="rack-subhead"><span>MESURES EN DIRECT</span><small><Activity aria-hidden="true" size={11} /> POLL / 05 S</small></div>
+            <div className="telemetry-grid">
+              <SegmentGauge label="CPU" value={isOnline ? metrics.cpuPercent : null} displayValue={isOnline ? formatPercent(metrics.cpuPercent).replace(" %", "") : "—"} />
+              <SegmentGauge label="RAM" value={isOnline ? ramPercent : null} displayValue={isOnline ? formatGb(metrics.ramUsedGb) + " / " + formatGb(metrics.ramTotalGb) : "— / —"} suffix={isOnline ? "GB" : ""} />
+              <SegmentGauge label="DISQUE" value={isOnline ? metrics.diskPercent : null} displayValue={isOnline ? formatPercent(metrics.diskPercent).replace(" %", "") : "—"} />
+              {hasGpu && <SegmentGauge label="GPU" value={isOnline ? metrics.gpuPercent : null} displayValue={isOnline ? formatPercent(metrics.gpuPercent).replace(" %", "") : "—"} />}
+            </div>
+            <div className="telemetry-foot">
+              {metrics?.cpuTemp !== null && metrics?.cpuTemp !== undefined && <Temperature label="CPU TEMP" value={isOnline ? metrics.cpuTemp : null} kind="cpu" />}
+              {hasGpu && <Temperature label="GPU TEMP" value={isOnline ? metrics.gpuTemp : null} kind="gpu" />}
+              {hasGpu && <SegmentGauge label="VRAM" value={isOnline ? ratio(metrics.vramUsedGb, metrics.vramTotalGb) : null} displayValue={isOnline ? formatGb(metrics.vramUsedGb) + " / " + formatGb(metrics.vramTotalGb) : "— / —"} suffix={isOnline ? "GB" : ""} segments={14} />}
+              <div className="uptime-readout"><Timer aria-hidden="true" size={13} /><span>UPTIME</span><strong className="mono">{isOnline ? metrics.uptime ?? "—" : "—"}</strong></div>
+            </div>
+            {state === "offline" && server.rackUnit === "U03" && <p className="standby-note"><Database aria-hidden="true" size={12} /> Poste potentiellement arrêté. L’absence de l’agent ne confirme pas l’état de la prise.</p>}
+            {state === "attention" && <p className="load-note"><Activity aria-hidden="true" size={12} /> Une ressource mesurée dépasse le seuil d’alerte.</p>}
+            {stateUnknown && <p className="unknown-note">Les mesures apparaîtront à la première réponse de l’agent.</p>}
+            <span className="sr-only">{stateSubline}</span>
+          </section>
+
+          <section className="rack-services" aria-label={"Services de " + server.name}>
+            <div className="rack-subhead"><span>SERVICES HÉBERGÉS</span><small>{onlineServices === null ? "--" : String(onlineServices).padStart(2, "0")} / {String(serviceCount).padStart(2, "0")} EN LIGNE</small></div>
+            {serviceCount > 0
+              ? <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} status={services.find((result) => result.serverId === server.id && result.serviceId === service.id)} />)}</div>
+              : <div className="service-empty"><span>AUCUN SERVICE DÉCLARÉ</span><small>Ajouter des services dans la configuration du nœud.</small></div>}
+          </section>
         </div>
 
-        <div className="rack-divider rack-divider--telemetry"><span>REAL-TIME TELEMETRY</span><i /><span className="poll-tag"><Activity aria-hidden="true" size={11} /> 5 SEC POLL</span></div>
-        <div className={`telemetry-grid ${!isOnline ? "telemetry-grid--idle" : ""}`}>
-          <SegmentGauge label="CPU LOAD" value={isOnline ? metrics.cpuPercent : null} displayValue={isOnline ? formatPercent(metrics.cpuPercent).replace(" %", "") : "--"} />
-          <div className="temperature-readout"><Thermometer aria-hidden="true" size={13} /><span>CPU TEMP</span><strong className={`mono tone-${isOnline ? getTemperatureColor(metrics.cpuTemp, "cpu") : "neutral"}`}>{isOnline ? formatTemperature(metrics.cpuTemp) : "-- °C"}</strong></div>
-          <SegmentGauge label="RAM USED" value={isOnline ? ramPercent : null} displayValue={isOnline ? `${formatGb(metrics.ramUsedGb)} / ${formatGb(metrics.ramTotalGb)}` : "-- / --"} suffix={isOnline ? "GB" : ""} />
-          <SegmentGauge label="GPU LOAD" value={isOnline ? metrics.gpuPercent : null} displayValue={isOnline ? formatPercent(metrics.gpuPercent).replace(" %", "") : "--"} />
-          <div className="temperature-readout"><Thermometer aria-hidden="true" size={13} /><span>GPU TEMP</span><strong className={`mono tone-${isOnline ? getTemperatureColor(metrics.gpuTemp, "gpu") : "neutral"}`}>{isOnline ? formatTemperature(metrics.gpuTemp) : "-- °C"}</strong></div>
-          <SegmentGauge label="VRAM USED" value={isOnline ? vramPercent : null} displayValue={isOnline ? `${formatGb(metrics.vramUsedGb)} / ${formatGb(metrics.vramTotalGb)}` : "-- / --"} suffix={isOnline ? "GB" : ""} />
-          <SegmentGauge label="DISK USED" value={isOnline ? metrics.diskPercent : null} displayValue={isOnline ? formatPercent(metrics.diskPercent).replace(" %", "") : "--"} />
-          <div className="uptime-readout"><Timer aria-hidden="true" size={13} /><span>UPTIME</span><strong className="mono">{isOnline ? metrics.uptime ?? "--" : "--"}</strong></div>
-        </div>
-        {isWorkstation && !isOnline && <p className="standby-note"><Database aria-hidden="true" size={12} /> Standby déduit de l&apos;absence de réponse de l&apos;agent ; aucune consommation électrique n&apos;est mesurée.</p>}
-
-        {server.services.length > 0 && <>
-          <div className="rack-divider rack-divider--services"><span>NETWORK SERVICES</span><i /><span className="poll-tag">{server.services.length.toString().padStart(2, "0")} ENDPOINTS</span></div>
-          <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} status={services.find((result) => result.serverId === server.id && result.serviceId === service.id)} />)}</div>
-        </>}
-        <div className="rack-bottomline"><span>HARDWARE MONITOR</span><span>{state === "online" || state === "partial" || state === "attention" ? "LINK ESTABLISHED" : state === "offline" ? "NO TELEMETRY" : "AWAITING AGENT"}</span></div>
+        <div className="rack-bottomline"><span>NODE ID <b>{server.id.toUpperCase()}</b></span><span>{stateSubline}</span><span>{server.rackUnit ?? "RACK"} / 1U</span></div>
       </div>
     </article>
   );
