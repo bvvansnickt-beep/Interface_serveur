@@ -41,7 +41,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
   const gpuValues = [metrics?.gpuPercent ?? null, metrics?.gpuTemp ?? null, metrics?.vramUsedGb ?? null, metrics?.vramTotalGb ?? null];
   const hasGpu = Boolean(server.hardware?.gpuModel || gpuValues.some((value) => value !== null));
   const overloaded = isOnline && [metrics.cpuPercent, metrics.gpuPercent, metrics.diskPercent, ramPercent].some((value) => value !== null && value >= 90);
-  const state = stateUnknown ? "unknown" : !isOnline ? "offline" : overloaded ? "attention" : metrics.status === "partial" ? "partial" : "online";
+  const state = stateUnknown ? "unknown" : !isOnline ? "offline" : metrics.status === "partial" ? "partial" : overloaded ? "attention" : "online";
   const stateText = state === "online" ? "EN LIGNE" : state === "partial" ? "MESURES PARTIELLES" : state === "attention" ? "CHARGE ÉLEVÉE" : state === "offline" ? "HORS LIGNE" : "INCONNU";
   const stateSubline = state === "online" ? "AGENT CONNECTÉ" : state === "partial" ? "AGENT CONNECTÉ · DONNÉES INCOMPLÈTES" : state === "attention" ? "RESSOURCE ≥ 90 %" : state === "offline" ? "AGENT INJOIGNABLE" : "EN ATTENTE DU PREMIER RELEVÉ";
   const hardware = server.hardware;
@@ -66,7 +66,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
               <strong className={"unit-state unit-state--" + state}>{stateText}</strong>
               <span className="rack-agent">{metrics?.online ? "AGENT / OK" : metrics?.status === "offline" ? "AGENT / LOST" : "AGENT / —"}</span>
             </div>
-            <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>//</span>{server.role ?? "NŒUD SERVEUR"}</p>
+            <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>{"//"}</span>{server.role ?? "NŒUD SERVEUR"}</p>
             <h3 id={"unit-title-" + server.id}>{server.name}</h3>
             <p className="rack-description">{server.description || "Aucune description renseignée."}</p>
             <p className="rack-address mono">{server.host}<span>TAILSCALE</span></p>
@@ -89,13 +89,13 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
               {hasGpu && <SegmentGauge label="GPU" value={isOnline ? metrics.gpuPercent : null} displayValue={isOnline ? formatPercent(metrics.gpuPercent).replace(" %", "") : "—"} />}
             </div>
             <div className="telemetry-foot">
-              {metrics?.cpuTemp !== null && metrics?.cpuTemp !== undefined && <Temperature label="CPU TEMP" value={isOnline ? metrics.cpuTemp : null} kind="cpu" />}
+              {isOnline && <Temperature label="CPU TEMP" value={metrics.cpuTemp} kind="cpu" />}
               {hasGpu && <Temperature label="GPU TEMP" value={isOnline ? metrics.gpuTemp : null} kind="gpu" />}
               {hasGpu && <SegmentGauge label="VRAM" value={isOnline ? ratio(metrics.vramUsedGb, metrics.vramTotalGb) : null} displayValue={isOnline ? formatGb(metrics.vramUsedGb) + " / " + formatGb(metrics.vramTotalGb) : "— / —"} suffix={isOnline ? "GB" : ""} segments={14} />}
               <div className="uptime-readout"><Timer aria-hidden="true" size={13} /><span>UPTIME</span><strong className="mono">{isOnline ? metrics.uptime ?? "—" : "—"}</strong></div>
             </div>
             {state === "offline" && server.rackUnit === "U03" && <p className="standby-note"><Database aria-hidden="true" size={12} /> Poste potentiellement arrêté. L’absence de l’agent ne confirme pas l’état de la prise.</p>}
-            {state === "attention" && <p className="load-note"><Activity aria-hidden="true" size={12} /> Une ressource mesurée dépasse le seuil d’alerte.</p>}
+            {overloaded && <p className="load-note"><Activity aria-hidden="true" size={12} /> Une ressource mesurée dépasse le seuil d’alerte.</p>}
             {stateUnknown && <p className="unknown-note">Les mesures apparaîtront à la première réponse de l’agent.</p>}
             <span className="sr-only">{stateSubline}</span>
           </section>

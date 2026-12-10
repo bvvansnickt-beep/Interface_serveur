@@ -66,7 +66,7 @@ export function Header(props: HeaderProps): React.JSX.Element {
     <header className="system-bar" aria-label="Barre de contrôle système">
       <div className="system-brand">
         <span className="brand-mark" aria-hidden="true"><Activity size={17} strokeWidth={2.2} /></span>
-        <span className="system-id__text">HOMELAB <i>//</i> CONTROL</span>
+        <span className="system-id__text">HOMELAB <i>{"//"}</i> CONTROL</span>
         <span className="brand-version">SYS 01</span>
       </div>
       <div className={"global-status global-status--" + props.globalState} role="status" aria-live="polite">

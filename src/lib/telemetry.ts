@@ -2,19 +2,7 @@ import "server-only";
 
 import type { MachineMetricsResult, ServerConfig } from "@/types/homelab";
 
-const metricFields = [
-  "cpuPercent",
-  "cpuTemp",
-  "ramUsedGb",
-  "ramTotalGb",
-  "gpuPercent",
-  "gpuTemp",
-  "vramUsedGb",
-  "vramTotalGb",
-  "diskPercent",
-] as const;
-
-type MetricField = (typeof metricFields)[number];
+type MetricField = "cpuPercent" | "cpuTemp" | "ramUsedGb" | "ramTotalGb" | "gpuPercent" | "gpuTemp" | "vramUsedGb" | "vramTotalGb" | "diskPercent";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -59,8 +47,12 @@ function emptyMetrics(machineId: string, status: MachineMetricsResult["status"])
   };
 }
 
-function hasMissingMetrics(result: MachineMetricsResult): boolean {
-  return metricFields.some((field) => result[field] === null) || result.uptime === null;
+function hasMissingMetrics(result: MachineMetricsResult, hasGpu: boolean): boolean {
+  const requiredFields: readonly MetricField[] = ["cpuPercent", "ramUsedGb", "ramTotalGb", "diskPercent"];
+  const gpuFields = ["gpuPercent", "gpuTemp", "vramUsedGb", "vramTotalGb"] as const;
+  const missingRequiredMetric = requiredFields.some((field) => result[field] === null) || result.uptime === null;
+  const missingGpuMetric = hasGpu && gpuFields.some((field) => result[field] === null);
+  return missingRequiredMetric || missingGpuMetric;
 }
 
 export async function fetchMachineMetrics(server: ServerConfig): Promise<MachineMetricsResult> {
@@ -101,7 +93,7 @@ export async function fetchMachineMetrics(server: ServerConfig): Promise<Machine
     };
     if (normalized.ramUsedGb !== null && normalized.ramTotalGb !== null && normalized.ramUsedGb > normalized.ramTotalGb) normalized.ramUsedGb = null;
     if (normalized.vramUsedGb !== null && normalized.vramTotalGb !== null && normalized.vramUsedGb > normalized.vramTotalGb) normalized.vramUsedGb = null;
-    return { ...normalized, status: hasMissingMetrics(normalized) ? "partial" : "online" };
+    return { ...normalized, status: hasMissingMetrics(normalized, Boolean(server.hardware?.gpuModel)) ? "partial" : "online" };
   } catch {
     return emptyMetrics(server.id, "offline");
   }

@@ -96,7 +96,7 @@ export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.E
       <section className="rack-section" aria-labelledby="rack-title">
         <div className="rack-section-heading">
           <div><span className="eyebrow">02 / HARDWARE CONTROL SYSTEM</span><h2 id="rack-title">Baie serveur</h2></div>
-          <div className="rack-index"><CircuitBoard aria-hidden="true" size={15} /><span>RACK 19&quot;</span><b>//</b><strong>{String(servers.length).padStart(2, "0")} NŒUDS</strong></div>
+          <div className="rack-index"><CircuitBoard aria-hidden="true" size={15} /><span>RACK 19&quot;</span><b>{"//"}</b><strong>{String(servers.length).padStart(2, "0")} NŒUDS</strong></div>
         </div>
         <div className="rack-frame" aria-label="Unités de la baie">
           <div className="rack-frame-rail" aria-hidden="true"><span>H</span><i /><i /><i /><i /><small>01 — 03</small></div>
@@ -109,7 +109,7 @@ export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.E
           <div className="rack-frame-rail rack-frame-rail--right" aria-hidden="true"><span>H</span><i /><i /><i /><i /><small>19 IN</small></div>
         </div>
       </section>
-      <footer className="portal-footer"><span>HOMELAB CONTROL SYSTEM <b>//</b> V1</span><span>LES MESURES SONT FOURNIES PAR LES AGENTS CONFIGURÉS</span><span>ACTUALISATION {Math.round(refreshIntervalMs / 1000)} S</span></footer>
+      <footer className="portal-footer"><span>HOMELAB CONTROL SYSTEM <b>{"//"}</b> V1</span><span>LES MESURES SONT FOURNIES PAR LES AGENTS CONFIGURÉS</span><span>ACTUALISATION {Math.round(refreshIntervalMs / 1000)} S</span></footer>
     </main>
   );
 }
