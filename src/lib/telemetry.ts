@@ -30,11 +30,11 @@ function normalizeUptime(value: unknown): string | null {
   return `${days}d ${hours.toString().padStart(2, "0")}h ${minutes.toString().padStart(2, "0")}m`;
 }
 
-function emptyMetrics(machineId: string, status: MachineMetricsResult["status"]): MachineMetricsResult {
+function emptyMetrics(machineId: string, agentStatus: MachineMetricsResult["agentStatus"]): MachineMetricsResult {
   return {
     machineId,
-    status,
-    online: false,
+    agentStatus,
+    agentOnline: false,
     cpuPercent: null,
     cpuTemp: null,
     ramUsedGb: null,
@@ -75,12 +75,12 @@ export async function fetchMachineMetrics(server: ServerConfig): Promise<Machine
       return emptyMetrics(server.id, "error");
     }
     if (!isRecord(payload) || typeof payload.online !== "boolean") return emptyMetrics(server.id, "error");
-    if (!payload.online) return emptyMetrics(server.id, "offline");
+    if (!payload.online) return emptyMetrics(server.id, "unreachable");
 
     const normalized: MachineMetricsResult = {
       machineId: server.id,
-      status: "online",
-      online: true,
+      agentStatus: "online",
+      agentOnline: true,
       cpuPercent: readMetric(payload, "cpuPercent"),
       cpuTemp: readMetric(payload, "cpuTemp"),
       ramUsedGb: readMetric(payload, "ramUsedGb"),
@@ -94,7 +94,7 @@ export async function fetchMachineMetrics(server: ServerConfig): Promise<Machine
     };
     if (normalized.ramUsedGb !== null && normalized.ramTotalGb !== null && normalized.ramUsedGb > normalized.ramTotalGb) normalized.ramUsedGb = null;
     if (normalized.vramUsedGb !== null && normalized.vramTotalGb !== null && normalized.vramUsedGb > normalized.vramTotalGb) normalized.vramUsedGb = null;
-    return { ...normalized, status: hasMissingMetrics(normalized, Boolean(server.hardware?.gpuModel)) ? "partial" : "online" };
+    return { ...normalized, agentStatus: hasMissingMetrics(normalized, Boolean(server.hardware?.gpuModel)) ? "partial" : "online" };
   } catch (error: unknown) {
     return emptyMetrics(server.id, classifyAgentFailure(error));
   }

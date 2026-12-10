@@ -37,8 +37,8 @@ export async function GET(): Promise<NextResponse<MetricsApiResponse | { error: 
         if (!server) return;
         machines.push({
           machineId: server.id,
-          status: server.metricsUrl ? "offline" : "unconfigured",
-          online: false,
+          agentStatus: server.metricsUrl ? "unreachable" : "unconfigured",
+          agentOnline: false,
           cpuPercent: null,
           cpuTemp: null,
           ramUsedGb: null,

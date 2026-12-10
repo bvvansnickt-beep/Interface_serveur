@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyAgentFailure, getAgentStatusLabel } from "../src/lib/agent-status.mjs";
+import { classifyAgentFailure, getAgentStatusLabel, getInfrastructureState } from "../src/lib/agent-status.mjs";
 import { createRefreshQueue, findServiceStatus } from "../src/lib/service-status.mjs";
 
 test("keeps agent timeouts distinct from unreachable agents and bad responses", () => {
@@ -8,10 +8,27 @@ test("keeps agent timeouts distinct from unreachable agents and bad responses", 
   timeout.name = "TimeoutError";
 
   assert.equal(classifyAgentFailure(timeout), "timeout");
-  assert.equal(classifyAgentFailure(new TypeError("network failure")), "offline");
-  assert.equal(getAgentStatusLabel("offline"), "AGENT INJOIGNABLE");
+  assert.equal(classifyAgentFailure(new TypeError("network failure")), "unreachable");
+  assert.equal(getAgentStatusLabel("unreachable"), "AGENT INJOIGNABLE");
   assert.equal(getAgentStatusLabel("timeout"), "DÉLAI AGENT DÉPASSÉ");
   assert.equal(getAgentStatusLabel("error"), "ERREUR AGENT");
+});
+
+test("keeps infrastructure degraded when agents fail but services remain reachable", () => {
+  assert.equal(getInfrastructureState({
+    agentOnlineCount: 0,
+    agentTotalCount: 3,
+    hasPartialMetrics: false,
+    serviceOnlineCount: 2,
+    serviceTotalCount: 5,
+  }), "degraded");
+  assert.equal(getInfrastructureState({
+    agentOnlineCount: 0,
+    agentTotalCount: 3,
+    hasPartialMetrics: false,
+    serviceOnlineCount: 0,
+    serviceTotalCount: 5,
+  }), "offline");
 });
 
 test("matches a service result by both server and service identifiers", () => {

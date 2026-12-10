@@ -5,6 +5,7 @@ import { AlertTriangle, CircuitBoard, Cpu, Database, Server, Workflow } from "lu
 import { Header } from "@/components/Header";
 import { RackUnit } from "@/components/RackUnit";
 import { useMetricsPolling } from "@/lib/useMetricsPolling";
+import { getInfrastructureState } from "@/lib/agent-status.mjs";
 import { formatGb, formatPercent } from "@/lib/metrics-format";
 import type { ServerConfig } from "@/types/homelab";
 
@@ -39,12 +40,17 @@ export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.E
   const [query, setQuery] = useState("");
   const { data, loading, error, refresh } = useMetricsPolling(Math.max(1000, refreshIntervalMs));
   const machineById = useMemo(() => new Map(data?.machines.map((machine) => [machine.machineId, machine]) ?? []), [data]);
-  const onlineCount = data?.machines.filter((machine) => machine.online).length ?? 0;
+  const onlineCount = data?.machines.filter((machine) => machine.agentOnline).length ?? 0;
   const serviceTotalCount = servers.reduce((total, server) => total + server.services.length, 0);
   const serviceOnlineCount = data?.services.filter((service) => service.state === "online").length ?? 0;
-  const hasPartialMetrics = data?.machines.some((machine) => machine.status === "partial") ?? false;
-  const hasFailedServices = data?.services.some((service) => service.state !== "online") ?? false;
-  const globalState = !data ? "unknown" : onlineCount === 0 ? "offline" : onlineCount === servers.length && !hasPartialMetrics && !hasFailedServices ? "online" : "degraded";
+  const hasPartialMetrics = data?.machines.some((machine) => machine.agentStatus === "partial") ?? false;
+  const globalState = !data ? "unknown" : getInfrastructureState({
+    agentOnlineCount: onlineCount,
+    agentTotalCount: servers.length,
+    hasPartialMetrics,
+    serviceOnlineCount,
+    serviceTotalCount,
+  });
   const cpuAverage = mean((data?.machines ?? []).map((machine) => machine.cpuPercent));
   const memory = (data?.machines ?? []).reduce(
     (total, machine) => machine.ramUsedGb !== null && machine.ramTotalGb !== null

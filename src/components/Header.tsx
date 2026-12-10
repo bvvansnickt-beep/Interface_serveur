@@ -21,7 +21,7 @@ interface HeaderProps {
 const stateLabels: Record<GlobalState, string> = {
   online: "NOMINAL",
   degraded: "DÉGRADÉ",
-  offline: "HORS LIGNE",
+  offline: "INDISPONIBLE",
   unknown: "EN ATTENTE",
 };
 

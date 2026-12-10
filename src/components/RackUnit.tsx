@@ -37,15 +37,15 @@ function Temperature({ label, value, kind }: { label: string; value: number | nu
 }
 
 export function RackUnit({ server, metrics, services, index, hasSnapshot }: RackUnitProps): React.JSX.Element {
-  const isOnline = metrics?.online === true;
-  const stateUnknown = !metrics || metrics.status === "unconfigured";
+  const isOnline = metrics?.agentOnline === true;
+  const stateUnknown = !metrics || metrics.agentStatus === "unconfigured";
   const ramPercent = ratio(metrics?.ramUsedGb ?? null, metrics?.ramTotalGb ?? null);
   const gpuValues = [metrics?.gpuPercent ?? null, metrics?.gpuTemp ?? null, metrics?.vramUsedGb ?? null, metrics?.vramTotalGb ?? null];
   const hasGpu = Boolean(server.hardware?.gpuModel || gpuValues.some((value) => value !== null));
   const overloaded = isOnline && [metrics.cpuPercent, metrics.gpuPercent, metrics.diskPercent, ramPercent].some((value) => value !== null && value >= 90);
-  const state = stateUnknown ? "unknown" : !isOnline ? "offline" : metrics.status === "partial" ? "partial" : overloaded ? "attention" : "online";
-  const agentStatusLabel = metrics?.status === "offline" || metrics?.status === "timeout" || metrics?.status === "error"
-    ? getAgentStatusLabel(metrics.status)
+  const state = stateUnknown ? "unknown" : !isOnline ? "offline" : metrics.agentStatus === "partial" ? "partial" : overloaded ? "attention" : "online";
+  const agentStatusLabel = metrics?.agentStatus === "unreachable" || metrics?.agentStatus === "timeout" || metrics?.agentStatus === "error"
+    ? getAgentStatusLabel(metrics.agentStatus)
     : "AGENT INJOIGNABLE";
   const stateText = state === "online" ? "EN LIGNE" : state === "partial" ? "MESURES PARTIELLES" : state === "attention" ? "CHARGE ÉLEVÉE" : state === "offline" ? agentStatusLabel : "INCONNU";
   const stateSubline = state === "online" ? "AGENT CONNECTÉ" : state === "partial" ? "AGENT CONNECTÉ · DONNÉES INCOMPLÈTES" : state === "attention" ? "RESSOURCE ≥ 90 %" : state === "offline" ? agentStatusLabel : "EN ATTENTE DU PREMIER RELEVÉ";
@@ -69,7 +69,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
             <div className="rack-status-row">
               <i className={"led led--" + state} aria-hidden="true" />
               <strong className={"unit-state unit-state--" + state}>{stateText}</strong>
-              <span className="rack-agent">{metrics?.online ? "AGENT / OK" : metrics?.status === "timeout" ? "AGENT / TIMEOUT" : metrics?.status === "error" ? "AGENT / ERROR" : metrics?.status === "offline" ? "AGENT / LOST" : "AGENT / —"}</span>
+              <span className="rack-agent">{metrics?.agentOnline ? "AGENT / OK" : metrics?.agentStatus === "timeout" ? "AGENT / TIMEOUT" : metrics?.agentStatus === "error" ? "AGENT / ERROR" : metrics?.agentStatus === "unreachable" ? "AGENT / LOST" : "AGENT / —"}</span>
             </div>
             <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>{"//"}</span>{server.role ?? "NŒUD SERVEUR"}</p>
             <h3 id={"unit-title-" + server.id}>{server.name}</h3>
