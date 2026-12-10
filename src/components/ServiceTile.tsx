@@ -10,7 +10,16 @@ interface ServiceTileProps {
   status?: ServiceAvailabilityResult;
 }
 
-const serviceLogos: Record<string, string> = { casaos: "casaos-light", romm: "romm-light" };
+const serviceLogos: Record<string, string> = {
+  casaos: "casaos-light",
+  romm: "romm-light",
+  immich: "immich-light",
+  navidrome: "navidrome-light",
+  nextcloud: "nextcloud-light",
+  jellyfin: "jellyfin-light",
+  "adguard-home": "adguard-home-light",
+  vaultwarden: "vaultwarden-light",
+};
 
 function fallbackFor(service: ServiceConfig): typeof AppWindow {
   if (service.id === "casaos") return PanelsTopLeft;
