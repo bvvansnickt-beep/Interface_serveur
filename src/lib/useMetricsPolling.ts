@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MetricsApiResponse } from "@/types/homelab";
 import { METRICS_REFRESH_INTERVAL_MS } from "@/lib/metrics-format";
+import { createRefreshQueue } from "@/lib/service-status.mjs";
+import type { RefreshQueue } from "@/lib/service-status.mjs";
 
 interface MetricsPollingState {
   data: MetricsApiResponse | null;
@@ -16,11 +18,9 @@ export function useMetricsPolling(refreshIntervalMs: number = METRICS_REFRESH_IN
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const inFlightRef = useRef(false);
+  const queueRef = useRef<RefreshQueue | null>(null);
 
-  const refresh = useCallback(async (): Promise<void> => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
+  const performRefresh = useCallback(async (): Promise<void> => {
     const controller = new AbortController();
     controllerRef.current = controller;
     setLoading(true);
@@ -43,10 +43,12 @@ export function useMetricsPolling(refreshIntervalMs: number = METRICS_REFRESH_IN
       }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
-      inFlightRef.current = false;
       if (controllerRef.current === controller) controllerRef.current = null;
     }
   }, []);
+
+  if (queueRef.current === null) queueRef.current = createRefreshQueue(performRefresh);
+  const refresh = useCallback((): Promise<void> => queueRef.current?.enqueue() ?? Promise.resolve(), []);
 
   useEffect(() => {
     let timer: number | null = null;
@@ -78,6 +80,7 @@ export function useMetricsPolling(refreshIntervalMs: number = METRICS_REFRESH_IN
       disposed = true;
       clearTimer();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      queueRef.current?.cancelPending();
       controllerRef.current?.abort();
     };
   }, [refresh, refreshIntervalMs]);

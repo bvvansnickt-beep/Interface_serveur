@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRefreshQueue, findServiceStatus } from "../src/lib/service-status.mjs";
+
+test("matches a service result by both server and service identifiers", () => {
+  const services = [
+    { serverId: "server-a", serviceId: "immich", state: "timeout", latencyMs: null },
+    { serverId: "server-b", serviceId: "immich", state: "online", latencyMs: 31 },
+  ];
+
+  assert.deepEqual(findServiceStatus(services, "server-b", "immich"), services[1]);
+  assert.equal(findServiceStatus(services, "server-c", "immich"), undefined);
+});
+
+test("runs one trailing refresh when refresh requests arrive during an active poll", async () => {
+  const releases = [];
+  const states = ["timeout", "online"];
+  let displayedState = "timeout";
+  let calls = 0;
+  const queue = createRefreshQueue(() => {
+    calls += 1;
+    const requestIndex = calls - 1;
+    return new Promise((resolve) => releases.push(() => {
+      displayedState = states[requestIndex] ?? "error";
+      resolve();
+    }));
+  });
+
+  const first = queue.enqueue();
+  const second = queue.enqueue();
+  const third = queue.enqueue();
+  assert.equal(calls, 1);
+
+  releases[0]?.();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
+
+  releases[1]?.();
+  await Promise.all([first, second, third]);
+  assert.equal(calls, 2);
+  assert.equal(displayedState, "online");
+});
+
+test("does not run a queued refresh after pending work is cancelled", async () => {
+  let release;
+  let calls = 0;
+  const queue = createRefreshQueue(() => {
+    calls += 1;
+    return new Promise((resolve) => { release = resolve; });
+  });
+
+  const first = queue.enqueue();
+  const pending = queue.enqueue();
+  queue.cancelPending();
+  release?.();
+  await Promise.all([first, pending]);
+
+  assert.equal(calls, 1);
+});

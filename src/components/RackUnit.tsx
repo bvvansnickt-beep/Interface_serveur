@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { SegmentGauge } from "@/components/SegmentGauge";
 import { ServiceTile } from "@/components/ServiceTile";
 import { formatGb, formatPercent, formatTemperature, getTemperatureColor } from "@/lib/metrics-format";
+import { findServiceStatus } from "@/lib/service-status.mjs";
 import type { MachineMetricsResult, ServiceAvailabilityResult, ServerConfig } from "@/types/homelab";
 
 interface RackUnitProps {
@@ -103,7 +104,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
           <section className="rack-services" aria-label={"Services de " + server.name}>
             <div className="rack-subhead"><span>SERVICES HÉBERGÉS</span><small>{onlineServices === null ? "--" : String(onlineServices).padStart(2, "0")} / {String(serviceCount).padStart(2, "0")} EN LIGNE</small></div>
             {serviceCount > 0
-              ? <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} status={services.find((result) => result.serverId === server.id && result.serviceId === service.id)} />)}</div>
+              ? <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} status={findServiceStatus(services, server.id, service.id)} />)}</div>
               : <div className="service-empty"><span>AUCUN SERVICE DÉCLARÉ</span><small>Ajouter des services dans la configuration du nœud.</small></div>}
           </section>
         </div>
