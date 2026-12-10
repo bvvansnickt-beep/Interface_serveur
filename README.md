@@ -8,8 +8,8 @@ Console privée de supervision pour trois unités d'infrastructure. L'interface 
  Navigateur privé
        │ même origine
        ▼
- Homelab Portal · Next.js :3000 ─────── Tailscale ───────┬─ U01 Debian :9101/metrics
-       │ /api/metrics                                     ├─ U02 Debian :9101/metrics
+ Homelab Portal · Next.js :3000 ─────── Tailscale ───────┬─ U01 ASUS / Debian :9101/metrics
+       │ /api/metrics                                     ├─ U02 HP / Debian :9101/metrics
        ├── métriques (GET, timeout 1 500 ms)               └─ U03 Windows :9101/metrics
        └── sondes services (GET/HEAD, timeout court)
               │
@@ -22,11 +22,15 @@ Les requêtes vers les agents et services sont effectuées par les routes Next.j
 
 | Rack | Machine | Adresse Tailscale | Agent | Détails connus |
 |---|---|---|---|---|
-| U01 · MAIN SERVER | HP ProDesk 400 G5 Mini, Intel Core i3-9100T, Debian 13 | `100.112.141.10` | Linux | NVMe et `/mnt/stockage` ; CasaOS, RomM, Nuit de l'Info |
-| U02 · SECONDARY SERVER | Serveur headless Debian 13 | `100.84.54.88` | Linux | Hôte Docker ; Homelab Portal sur le port 3000 |
+| U01 · ASUS SERVER | PC portable ASUS, Debian 13 + CasaOS | `100.112.141.10` | Linux | CasaOS, Navidrome, Downtify, RomM et autres services définis dans la configuration |
+| U02 · MAIN SERVER | HP ProDesk 400 G5 Desktop Mini, Debian 13 + Docker | `100.84.54.88` | Linux (`serveur2`) | Immich et Homelab Portal sur le port 3000 |
 | U03 · WORKSTATION GAMER | Workstation Gamer / Benot, Windows 11 | `100.76.32.72` | Windows | Ryzen 7 5700X, RTX 5060 Ti 8 Go, 16 Go DDR4 3600 MHz |
 
 La configuration personnelle complète se trouve dans `config/servers.json`, ignoré par Git. Elle est incluse ici uniquement dans le checkout local. Le dépôt ne versionne que `config/servers.example.json`, un exemple générique.
+
+## Interface de supervision
+
+La page regroupe un état global, le nombre de machines et de services joignables, la moyenne CPU des mesures disponibles et la mémoire cumulée lorsque les agents la fournissent. Les unités U01–U03 forment une baie rack horizontale, avec identité matérielle, télémétrie en direct et raccourcis des services dans chaque façade. Les mesures absentes sont affichées comme indisponibles ; le portail ne simule aucune valeur. La recherche reste accessible au clavier avec `/` et s'efface avec `Échap`.
 
 ## Démarrage du portail
 
