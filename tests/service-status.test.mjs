@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { classifyAgentFailure, getAgentStatusLabel } from "../src/lib/agent-status.mjs";
 import { createRefreshQueue, findServiceStatus } from "../src/lib/service-status.mjs";
+
+test("keeps agent timeouts distinct from unreachable agents and bad responses", () => {
+  const timeout = new Error("deadline exceeded");
+  timeout.name = "TimeoutError";
+
+  assert.equal(classifyAgentFailure(timeout), "timeout");
+  assert.equal(classifyAgentFailure(new TypeError("network failure")), "offline");
+  assert.equal(getAgentStatusLabel("offline"), "AGENT INJOIGNABLE");
+  assert.equal(getAgentStatusLabel("timeout"), "DÉLAI AGENT DÉPASSÉ");
+  assert.equal(getAgentStatusLabel("error"), "ERREUR AGENT");
+});
 
 test("matches a service result by both server and service identifiers", () => {
   const services = [

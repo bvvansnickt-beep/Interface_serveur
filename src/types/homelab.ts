@@ -52,7 +52,7 @@ export interface PortalHealthResponse {
   servers: ServerHealthResult[];
 }
 
-export type TelemetryStatus = "online" | "partial" | "offline" | "unconfigured";
+export type TelemetryStatus = "online" | "partial" | "offline" | "timeout" | "error" | "unconfigured";
 
 export interface MachineMetricsResult {
   machineId: string;

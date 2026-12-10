@@ -66,7 +66,10 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual(set(metrics), EXPECTED_METRIC_FIELDS)
         self.assertIs(metrics["online"], True)
         self.assertIsInstance(metrics["ramTotalGb"], float)
-        self.assertIsInstance(metrics["uptime"], str)
+        self.assertIsInstance(metrics["diskPercent"], float)
+        self.assertGreaterEqual(metrics["diskPercent"], 0.0)
+        self.assertLessEqual(metrics["diskPercent"], 100.0)
+        self.assertRegex(metrics["uptime"], r"^\d+d \d{2}h \d{2}m$")
         self.assertIsNone(metrics["cpuTemp"])
 
     @unittest.skipUnless(os.name == "nt", "Windows HTTP-agent check requires Windows 11")

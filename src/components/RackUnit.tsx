@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { SegmentGauge } from "@/components/SegmentGauge";
 import { ServiceTile } from "@/components/ServiceTile";
 import { formatGb, formatPercent, formatTemperature, getTemperatureColor } from "@/lib/metrics-format";
+import { getAgentStatusLabel } from "@/lib/agent-status.mjs";
 import { findServiceStatus } from "@/lib/service-status.mjs";
 import type { MachineMetricsResult, ServiceAvailabilityResult, ServerConfig } from "@/types/homelab";
 
@@ -43,8 +44,11 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
   const hasGpu = Boolean(server.hardware?.gpuModel || gpuValues.some((value) => value !== null));
   const overloaded = isOnline && [metrics.cpuPercent, metrics.gpuPercent, metrics.diskPercent, ramPercent].some((value) => value !== null && value >= 90);
   const state = stateUnknown ? "unknown" : !isOnline ? "offline" : metrics.status === "partial" ? "partial" : overloaded ? "attention" : "online";
-  const stateText = state === "online" ? "EN LIGNE" : state === "partial" ? "MESURES PARTIELLES" : state === "attention" ? "CHARGE ÉLEVÉE" : state === "offline" ? "HORS LIGNE" : "INCONNU";
-  const stateSubline = state === "online" ? "AGENT CONNECTÉ" : state === "partial" ? "AGENT CONNECTÉ · DONNÉES INCOMPLÈTES" : state === "attention" ? "RESSOURCE ≥ 90 %" : state === "offline" ? "AGENT INJOIGNABLE" : "EN ATTENTE DU PREMIER RELEVÉ";
+  const agentStatusLabel = metrics?.status === "offline" || metrics?.status === "timeout" || metrics?.status === "error"
+    ? getAgentStatusLabel(metrics.status)
+    : "AGENT INJOIGNABLE";
+  const stateText = state === "online" ? "EN LIGNE" : state === "partial" ? "MESURES PARTIELLES" : state === "attention" ? "CHARGE ÉLEVÉE" : state === "offline" ? agentStatusLabel : "INCONNU";
+  const stateSubline = state === "online" ? "AGENT CONNECTÉ" : state === "partial" ? "AGENT CONNECTÉ · DONNÉES INCOMPLÈTES" : state === "attention" ? "RESSOURCE ≥ 90 %" : state === "offline" ? agentStatusLabel : "EN ATTENTE DU PREMIER RELEVÉ";
   const hardware = server.hardware;
   const serviceCount = server.services.length;
   const onlineServices = hasSnapshot ? services.filter((service) => service.serverId === server.id && service.state === "online").length : null;
@@ -65,7 +69,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
             <div className="rack-status-row">
               <i className={"led led--" + state} aria-hidden="true" />
               <strong className={"unit-state unit-state--" + state}>{stateText}</strong>
-              <span className="rack-agent">{metrics?.online ? "AGENT / OK" : metrics?.status === "offline" ? "AGENT / LOST" : "AGENT / —"}</span>
+              <span className="rack-agent">{metrics?.online ? "AGENT / OK" : metrics?.status === "timeout" ? "AGENT / TIMEOUT" : metrics?.status === "error" ? "AGENT / ERROR" : metrics?.status === "offline" ? "AGENT / LOST" : "AGENT / —"}</span>
             </div>
             <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>{"//"}</span>{server.role ?? "NŒUD SERVEUR"}</p>
             <h3 id={"unit-title-" + server.id}>{server.name}</h3>

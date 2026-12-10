@@ -83,7 +83,7 @@ export function Header(props: HeaderProps): React.JSX.Element {
       <div className="system-actions">
         <div className="header-stat" aria-live="polite">
           <Server aria-hidden="true" size={14} />
-          <span><strong>{props.onlineCount === null ? "--" : props.onlineCount.toString().padStart(2, "0")}/{props.totalCount.toString().padStart(2, "0")}</strong><small>MACHINES</small></span>
+          <span><strong>{props.onlineCount === null ? "--" : props.onlineCount.toString().padStart(2, "0")}/{props.totalCount.toString().padStart(2, "0")}</strong><small>AGENTS</small></span>
         </div>
         <div className="header-stat header-stat--services" aria-live="polite">
           <Workflow aria-hidden="true" size={14} />

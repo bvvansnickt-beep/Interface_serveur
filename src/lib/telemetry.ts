@@ -1,5 +1,6 @@
 import "server-only";
 
+import { classifyAgentFailure } from "@/lib/agent-status.mjs";
 import type { MachineMetricsResult, ServerConfig } from "@/types/homelab";
 
 type MetricField = "cpuPercent" | "cpuTemp" | "ramUsedGb" | "ramTotalGb" | "gpuPercent" | "gpuTemp" | "vramUsedGb" | "vramTotalGb" | "diskPercent";
@@ -65,15 +66,15 @@ export async function fetchMachineMetrics(server: ServerConfig): Promise<Machine
       signal: AbortSignal.timeout(1500),
       headers: { Accept: "application/json" },
     });
-    if (!response.ok || response.status >= 300) return emptyMetrics(server.id, "offline");
+    if (!response.ok || response.status >= 300) return emptyMetrics(server.id, "error");
 
     let payload: unknown;
     try {
       payload = await response.json() as unknown;
     } catch {
-      return emptyMetrics(server.id, "offline");
+      return emptyMetrics(server.id, "error");
     }
-    if (!isRecord(payload) || typeof payload.online !== "boolean") return emptyMetrics(server.id, "offline");
+    if (!isRecord(payload) || typeof payload.online !== "boolean") return emptyMetrics(server.id, "error");
     if (!payload.online) return emptyMetrics(server.id, "offline");
 
     const normalized: MachineMetricsResult = {
@@ -94,7 +95,7 @@ export async function fetchMachineMetrics(server: ServerConfig): Promise<Machine
     if (normalized.ramUsedGb !== null && normalized.ramTotalGb !== null && normalized.ramUsedGb > normalized.ramTotalGb) normalized.ramUsedGb = null;
     if (normalized.vramUsedGb !== null && normalized.vramTotalGb !== null && normalized.vramUsedGb > normalized.vramTotalGb) normalized.vramUsedGb = null;
     return { ...normalized, status: hasMissingMetrics(normalized, Boolean(server.hardware?.gpuModel)) ? "partial" : "online" };
-  } catch {
-    return emptyMetrics(server.id, "offline");
+  } catch (error: unknown) {
+    return emptyMetrics(server.id, classifyAgentFailure(error));
   }
 }
