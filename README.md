@@ -31,11 +31,13 @@ Tailscale provides private connectivity between enrolled devices. The exact rout
 
 ## Portal features
 
+- Six focused views: overview, infrastructure rack, service catalogue, monitoring, storage and read-only settings.
 - Rack units with host identity, declared hardware and service tiles.
 - CPU, memory, disk, uptime and optional GPU/temperature readings from real agents.
 - Independent service probes and agent states.
 - Five-second polling by default, visibility-aware refresh and manual refresh.
 - Explicit unavailable states for missing or invalid values.
+- Service cards grouped by host, with independent service state and latency.
 - Search by host, hardware or configured service.
 
 The current UI already uses segmented gauges, physical rack rails, status LEDs, dark monochrome surfaces and a restrained orange accent. Service tiles are generated from runtime configuration; an absent service is never invented in the UI.

@@ -7,6 +7,7 @@ import type { ServiceAvailabilityResult, ServiceConfig } from "@/types/homelab";
 
 interface ServiceTileProps {
   service: ServiceConfig;
+  serverName?: string;
   status?: ServiceAvailabilityResult;
 }
 
@@ -30,7 +31,7 @@ function fallbackFor(service: ServiceConfig): typeof AppWindow {
   return AppWindow;
 }
 
-export function ServiceTile({ service, status }: ServiceTileProps): React.JSX.Element {
+export function ServiceTile({ service, serverName, status }: ServiceTileProps): React.JSX.Element {
   const online = status?.state === "online";
   const latencyTone = getLatencyColor(status?.latencyMs ?? null, status?.state);
   return (
@@ -40,7 +41,7 @@ export function ServiceTile({ service, status }: ServiceTileProps): React.JSX.El
         <strong className="service-tile__name">{service.name}</strong>
         <small className="service-tile__description">{service.description}</small>
       </span>
-      <span className="service-tile__category">{service.category}</span>
+      <span className="service-tile__category">{serverName ? `${service.category} · ${serverName}` : service.category}</span>
       <span className="service-tile__state"><i className={"mini-led mini-led--" + (online ? "online" : status ? "offline" : "unknown")} aria-hidden="true" />{getServiceStateLabel(status?.state)}</span>
       <span className={"service-tile__latency tone-" + latencyTone}>{online && status?.latencyMs !== null && status?.latencyMs !== undefined ? Math.round(status.latencyMs).toString().padStart(3, "0") + " ms" : status?.state === "timeout" ? "TIMEOUT" : status?.state === "offline" ? "OFFLINE" : "— ms"}</span>
       <ArrowUpRight aria-hidden="true" size={14} className="service-tile__open" />

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { classifyAgentFailure, getAgentStatusLabel, getInfrastructureState } from "../src/lib/agent-status.mjs";
-import { createRefreshQueue, findServiceStatus } from "../src/lib/service-status.mjs";
+import { createRefreshQueue, findServiceStatus, getServiceStateLabel } from "../src/lib/service-status.mjs";
 
 test("keeps agent timeouts distinct from unreachable agents and bad responses", () => {
   const timeout = new Error("deadline exceeded");
@@ -12,6 +12,9 @@ test("keeps agent timeouts distinct from unreachable agents and bad responses", 
   assert.equal(getAgentStatusLabel("unreachable"), "AGENT INJOIGNABLE");
   assert.equal(getAgentStatusLabel("timeout"), "DÉLAI AGENT DÉPASSÉ");
   assert.equal(getAgentStatusLabel("error"), "ERREUR AGENT");
+  assert.equal(getAgentStatusLabel("online"), "AGENT CONNECTÉ");
+  assert.equal(getAgentStatusLabel("partial"), "MESURES PARTIELLES");
+  assert.equal(getAgentStatusLabel("unconfigured"), "AGENT NON CONFIGURÉ");
 });
 
 test("keeps infrastructure degraded when agents fail but services remain reachable", () => {
@@ -39,6 +42,14 @@ test("matches a service result by both server and service identifiers", () => {
 
   assert.deepEqual(findServiceStatus(services, "server-b", "immich"), services[1]);
   assert.equal(findServiceStatus(services, "server-c", "immich"), undefined);
+});
+
+test("renders an unreceived service state as UNKNOWN, never ONLINE", () => {
+  assert.equal(getServiceStateLabel(undefined), "UNKNOWN");
+  assert.equal(getServiceStateLabel("online"), "ONLINE");
+  assert.equal(getServiceStateLabel("timeout"), "TIMEOUT");
+  assert.equal(getServiceStateLabel("offline"), "OFFLINE");
+  assert.equal(getServiceStateLabel("error"), "ERROR");
 });
 
 test("runs one trailing refresh when refresh requests arrive during an active poll", async () => {

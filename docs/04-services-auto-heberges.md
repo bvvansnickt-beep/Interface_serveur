@@ -12,7 +12,7 @@ The following applications are declared by the local, ignored `config/servers.js
 | U02 | `immich` | Immich |
 | U02 | `homelab-portal` | Homelab Portal |
 
-U03 has a configured telemetry agent but no declared service tiles. The portal creates one service tile per configured service, maps status using the exact `serverId` and `serviceId`, and probes each service independently from the Next.js server. IDs must remain unique within each host. The service URL and display metadata stay in the private runtime manifest.
+U03 has a configured telemetry agent but no declared service tiles. The portal creates one service tile per configured service in both its host rack and catalogue grouped by machine, maps status using the exact `serverId` and `serviceId`, and probes each service independently from the Next.js server. Cards include host identity, state, latency and a direct link. IDs must remain unique within each host. The service URL and display metadata stay in the private runtime manifest.
 
 ## Historical or unconfirmed
 

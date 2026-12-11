@@ -69,7 +69,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
             <div className="rack-status-row">
               <i className={"led led--" + state} aria-hidden="true" />
               <strong className={"unit-state unit-state--" + state}>{stateText}</strong>
-              <span className="rack-agent">{metrics?.agentOnline ? "AGENT / OK" : metrics?.agentStatus === "timeout" ? "AGENT / TIMEOUT" : metrics?.agentStatus === "error" ? "AGENT / ERROR" : metrics?.agentStatus === "unreachable" ? "AGENT / LOST" : "AGENT / —"}</span>
+              <span className="rack-agent">{metrics?.agentStatus === "partial" ? "AGENT / PARTIAL" : metrics?.agentOnline ? "AGENT / OK" : metrics?.agentStatus === "timeout" ? "AGENT / TIMEOUT" : metrics?.agentStatus === "error" ? "AGENT / ERROR" : metrics?.agentStatus === "unreachable" ? "AGENT / LOST" : "AGENT / —"}</span>
             </div>
             <p className="rack-role"><strong>{server.rackUnit ?? "U" + String(index + 1).padStart(2, "0")}</strong><span>{"//"}</span>{server.role ?? "NŒUD SERVEUR"}</p>
             <h3 id={"unit-title-" + server.id}>{server.name}</h3>

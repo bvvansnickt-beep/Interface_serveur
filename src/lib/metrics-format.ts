@@ -1,3 +1,5 @@
+import { getServiceStateLabel } from "@/lib/service-status.mjs";
+
 export const METRICS_REFRESH_INTERVAL_MS = 5_000;
 export const SERVICE_LATENCY_THRESHOLDS_MS = { good: 100, slow: 500 } as const;
 export const RESOURCE_THRESHOLDS = { warning: 70, critical: 90 } as const;
@@ -41,10 +43,4 @@ export function getLatencyColor(value: number | null, state: string | undefined)
   return "green";
 }
 
-export function getServiceStateLabel(state: string | undefined): string {
-  if (state === "online") return "ONLINE";
-  if (state === "timeout") return "TIMEOUT";
-  if (state === "offline") return "OFFLINE";
-  if (state === "error") return "ERROR";
-  return "CHECKING";
-}
+export { getServiceStateLabel };

@@ -11,4 +11,6 @@ export declare function findServiceStatus(
   serviceId: string,
 ): ServiceAvailabilityResult | undefined;
 
+export declare function getServiceStateLabel(state: string | undefined): string;
+
 export declare function createRefreshQueue(refresh: () => Promise<void>): RefreshQueue;

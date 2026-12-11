@@ -21,14 +21,14 @@ The portal makes agent and service requests on the server side only. `/api/metri
 ## Repository map
 
 - `src/app`: page and API routes.
-- `src/components`: rack, header, gauges and service tiles.
+- `src/components`: six client-side portal views, rack, header, gauges, navigation and reusable service tiles.
 - `src/lib`: runtime configuration, health checks, metric normalization and polling.
 - `src/types`: shared API and configuration contracts.
 - `scripts`: Linux and Windows agents plus Linux service unit and Python tests.
 - `config/servers.example.json`: non-private runtime-config example.
 - `docker-compose.yml`, `Dockerfile`: container deployment.
 
-The local runtime manifest currently defines U01 (Debian/CasaOS), U02 (Debian/Docker) and U03 (Windows). Service membership is listed in the [catalogue](04-services-auto-heberges.md); live state must be read from `/api/metrics`.
+The local runtime manifest currently defines U01 (Debian/CasaOS), U02 (Debian/Docker) and U03 (Windows). The navigation separates overview, rack infrastructure, services, monitoring, storage and read-only settings without adding another configuration source. Service cards are reused in the rack and catalogue. Service membership is listed in the [catalogue](04-services-auto-heberges.md); live state must be read from `/api/metrics`.
 
 ## Freshness and failure behavior
 
