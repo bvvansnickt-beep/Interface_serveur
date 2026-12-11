@@ -12,6 +12,7 @@ interface ServiceTileProps {
 
 const serviceLogos: Record<string, string> = {
   casaos: "casaos-light",
+  downtify: "downtify-light",
   romm: "romm-light",
   immich: "immich-light",
   navidrome: "navidrome-light",

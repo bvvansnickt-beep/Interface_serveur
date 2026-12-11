@@ -16,7 +16,9 @@
   --amber: #f59e0b;
   --red: #ef4444;
   --orange: #ff5500;
-  --font-mono: var(--font-jetbrains), "Cascadia Mono", monospace;
+  --font-jetbrains: "JetBrains Mono", "Cascadia Mono", "Segoe UI Mono", monospace;
+  --font-space: "Space Mono", "Cascadia Mono", "Segoe UI Mono", monospace;
+  --font-mono: var(--font-jetbrains);
   --font-label: var(--font-space), var(--font-mono);
   background: var(--page);
   color: var(--paper);
@@ -45,7 +47,8 @@ button { color: inherit; }
 }
 .system-brand, .system-actions, .global-status, .header-stat, .header-time { display: flex; align-items: center; min-width: 0; }
 .system-brand { gap: 10px; white-space: nowrap; }
-.brand-mark { display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #494c51; color: var(--orange); }
+.brand-mark { position: relative; display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #494c51; color: var(--orange); background-image: radial-gradient(#4b4e53 .7px, transparent .8px); background-size: 5px 5px; }
+.brand-mark::after { position: absolute; top: -3px; right: -3px; width: 5px; height: 5px; border: 1px solid var(--page); background: var(--orange); content: ""; }
 .system-id__text { color: var(--paper); font: 700 11px/1 var(--font-label); letter-spacing: .045em; }
 .system-id__text i { color: var(--steel); font-style: normal; }
 .brand-version { padding-left: 9px; border-left: 1px solid #3a3d42; color: var(--muted); font: 8px var(--font-mono); }
