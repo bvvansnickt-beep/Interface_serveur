@@ -4,9 +4,9 @@ The local runtime manifest is the source for the rack identities and configured 
 
 | Unit | Confirmed in current local manifest | Role reflected by configured services |
 |---|---|---|
-| U01 | ASUS host, Debian 13, CasaOS; storage label “NVMe + /mnt/stockage” | CasaOS, RomM and Nuit de l’Info |
-| U02 | HP ProDesk 400 G5 Desktop Mini, Debian 13, Docker host | Immich and Homelab Portal |
-| U03 | Workstation, Windows 11, AMD Ryzen 7 5700X, NVIDIA GeForce RTX 5060 Ti 8 GB | Windows metrics agent; no service tiles configured |
+| U01 | ASUS laptop, Debian 13, CasaOS; storage label “NVMe + /mnt/stockage” | CasaOS, RomM and Nuit de l’Info |
+| U02 | HP ProDesk 400 G5 Desktop Mini, Debian 13, Docker host | Immich, Homelab Portal, Downtify and Nextcloud |
+| U03 | Gaming PC, Windows 11, AMD Ryzen 7 5700X, NVIDIA GeForce RTX 5060 Ti 8 GB | Windows metrics agent; no service tiles configured |
 
 The processor model for U01 and U02, exact RAM capacities and storage details for U02/U03 are not populated in the local manifest. The PDF contains older and proposed values, so this guide does not treat them as current facts. Verify on the physical host before adding specifications.
 

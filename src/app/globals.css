@@ -412,6 +412,140 @@ button { color: inherit; }
   .rack-description { font-size: 8px; }
   .service-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Aluminium control surface and an at-a-glance, three-unit rack composition. */
+.system-bar {
+  border-color: #bdbbb5;
+  background: #f4f3ee;
+  box-shadow: 0 2px 0 #d1cfc8;
+}
+.brand-mark { border-color: #34373b; }
+.brand-version, .global-status__label, .header-stat, .header-time { color: #62666b; }
+.brand-version, .header-time { border-color: #c8c6c0; }
+.global-status { border-color: #c8c6c0; }
+.system-search { border-color: #c1bfb8; background: #fbfaf6; color: #5e6267; }
+.system-search input { color: #1b1d1f; }
+.system-search input::placeholder { color: #71757a; }
+.system-search kbd { border-color: #c1bfb8; color: #55595e; }
+.header-stat small, .header-time small { color: #73777b; }
+.refresh-button { border-color: #bab8b1; background: #e9e8e2; color: #292b2e; }
+.refresh-button:hover:not(:disabled), .refresh-button:focus-visible { background: #f8eee8; }
+.portal-nav { border-color: #bdbbb5; background: #e3e2dc; box-shadow: inset 0 1px #f7f6f1; }
+.portal-nav__label, .portal-nav__signal { color: #666a6f; }
+.portal-nav__item { color: #464a4e; }
+.portal-nav__item small { color: #777a7e; }
+.portal-nav__item:hover { border-color: #b4b1a9; color: #17191b; }
+.portal-nav__item.is-active { border-color: #c96a43; background: #f4eee9; color: #17191b; }
+.portal-nav__item.is-active::after { background: #d85220; }
+.portal-nav__signal i { box-shadow: none; }
+
+.rack-frame {
+  padding: 18px 42px;
+  border-color: #aaa9a3;
+  background-color: #d0cfca;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 0 4px #b8b7b1, inset 0 0 0 5px #96958f, 0 4px 0 rgba(32,33,34,.1);
+}
+.rack-frame::after { opacity: .38; }
+.rack-frame-rail { border-color: #8e8d87; background: #e1e0da; box-shadow: inset 1px 0 #fff, inset -1px 0 #b5b4ae; color: #5e6266; }
+.rack-frame-rail > span { color: #c94d20; }
+.rack-frame-rail > i { border-color: #92918b; background: #c8c7c1; }
+.rack-frame-rail > small { color: #585c60; }
+.rack-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+.rack-unit { display: flex; padding-inline: 7px; --unit-accent: #d85220; }
+.rack-unit--u02 { --unit-accent: #9a4a2d; }
+.rack-unit--u03 { --unit-accent: #737b83; }
+.rack-face {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: 10px;
+  border-color: #a9a8a2;
+  border-top: 3px solid var(--unit-accent);
+  background-color: #f4f3ee;
+  background-image: radial-gradient(rgba(60,61,62,.045) .5px, transparent .7px);
+  background-size: 8px 8px;
+  box-shadow: inset 0 1px #fff, inset 0 -2px #deddd7, 0 2px 4px rgba(0,0,0,.1);
+}
+.rack-unit:hover .rack-face { border-color: #85837c; border-top-color: var(--unit-accent); background-color: #faf9f5; }
+.rack-unit--search-match .rack-face { border-color: #c96a43; border-top-color: #d85220; box-shadow: inset 0 1px #fff, inset 0 -2px #deddd7, 0 0 0 1px rgba(201,106,67,.3); }
+.rack-screw { border-color: #8e8c86; background: radial-gradient(circle at 35% 30%, #fff 0 1px, #b9b8b2 1.5px, #777670 100%); box-shadow: inset 0 0 0 2px #a5a39d; }
+.rack-screw::after { background: #66655f; }
+.rack-unit-topline { min-height: 28px; border-bottom-color: #d1cfc9; color: #55595e; font-size: 9px; }
+.rack-vent-array i { border-color: #aaa9a3; background: #e3e2dc; }
+.rack-layout { grid-template-columns: minmax(0, 1fr); align-content: start; flex: 1; }
+.rack-identity, .rack-telemetry, .rack-services { padding: 10px 8px; }
+.rack-identity { border-right: 0; border-bottom: 1px solid #d1cfc9; }
+.rack-telemetry { border-right: 0; border-bottom: 1px solid #d1cfc9; }
+.rack-status-row { min-height: 18px; }
+.rack-agent { color: #64686c; }
+.rack-role { margin: 8px 0 5px; color: #65696d; }
+.rack-role strong { color: var(--unit-accent); }
+.rack-role > span { color: #777a7e; }
+.rack-identity h3 { color: #191b1d; font-size: 17px; }
+.rack-description { display: -webkit-box; overflow: hidden; margin: 4px 0 7px; color: #5f6367; font-size: 10px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rack-address { padding: 6px 7px; border-color: #292b2e; background: #202226; color: #f3f2ed; font-size: 9px; overflow-wrap: anywhere; }
+.rack-address span { color: #c0c1c1; }
+.rack-system { margin-top: 7px; color: var(--unit-accent); font-size: 9px; }
+.hardware-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 9px; margin-top: 7px; padding-top: 7px; border-color: #d2d0ca; }
+.hardware-row { grid-template-columns: 13px 47px minmax(0, 1fr); gap: 4px; color: #696d71; }
+.hardware-row > span { color: #62666a; font-size: 8px; }
+.hardware-row strong { color: #222427; font-size: 8px; white-space: normal; overflow-wrap: anywhere; }
+.rack-subhead { padding-bottom: 7px; border-bottom-color: #d1cfc9; color: #34373a; font-size: 9px; }
+.rack-subhead small { color: #62666a; font-size: 8px; }
+.rack-subhead small svg { color: #cf5526; }
+.telemetry-grid { column-gap: 10px; }
+.gauge-row { padding-block: 7px 5px; border-bottom-color: #deddd7; }
+.gauge-label { color: #55595d; font-size: 9px; }
+.gauge-value { color: #222427; font-size: 10px; }
+.gauge-track { gap: 2px; margin-top: 5px; }
+.gauge-segment { height: 6px; border-color: #c6c4be; background: #e6e5df; }
+.rack-telemetry--idle .gauge-segment { border-color: #cbc9c3; background: #e7e6e0; }
+.gauge-foot { color: #777a7e; font-size: 7px; }
+.telemetry-foot { gap: 0 10px; }
+.temperature-readout, .uptime-readout { min-height: 26px; border-bottom-color: #deddd7; color: #64686c; }
+.temperature-readout > span, .uptime-readout > span { color: #585c60; font-size: 8px; }
+.temperature-readout strong, .uptime-readout strong { color: #222427; font-size: 9px; }
+.unknown-note, .standby-note, .load-note { color: #666a6e; font-size: 8px; }
+.load-note { color: #966017; }
+.standby-note { color: #75603d; }
+.service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 7px; }
+.rack-services .service-tile { min-height: 60px; padding: 7px 6px; border-color: #c7c5be; background: #eeede7; color: #202225; box-shadow: inset 0 1px #fff; }
+.rack-services .service-tile:hover, .rack-services .service-tile:focus-visible { border-color: #c46138; background: #f8f2ed; }
+.rack-services .service-tile__logo { width: 25px; height: 25px; padding: 2px; border-color: #d2d0ca; background: #f8f7f2; }
+.rack-services .service-tile__logo img { width: 19px; height: 19px; }
+.rack-services .service-tile__name { color: #202225; font-size: 10px; }
+.rack-services .service-tile__description { color: #5e6266; font-size: 8px; }
+.rack-services .service-tile__category { color: #707479; font-size: 7px; }
+.rack-services .service-tile__state { color: #4e5256; font-size: 7px; }
+.rack-services .service-tile__latency { font-size: 8px; }
+.rack-services .service-tile__open { color: #64686c; }
+.service-empty { padding: 11px 4px; color: #51555a; font-size: 8px; }
+.service-empty small { color: #6c7074; font-size: 8px; }
+.rack-bottomline { min-height: 26px; margin-top: auto; border-top-color: #d1cfc9; color: #65696d; font-size: 8px; }
+.rack-bottomline b { color: #282a2d; }
+.rack-search-note { color: #565a5e; }
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  .rack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rack-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .rack-frame { padding: 12px 25px; }
+  .rack-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rack-unit { min-height: 0; }
+  .rack-face { padding-inline: 10px; }
+  .rack-layout { grid-template-columns: minmax(0, 1fr); }
+  .rack-identity, .rack-telemetry { border-right: 0; border-bottom: 1px solid #d1cfc9; }
+  .rack-services { border-top: 0; }
+}
+@media (max-width: 420px) {
+  .rack-frame { padding-inline: 18px; }
+  .rack-frame-rail { display: none; }
+  .rack-unit-topline { font-size: 8px; }
+  .hardware-specs { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
@@ -719,4 +853,104 @@ body { background-image: radial-gradient(rgba(93, 91, 85, .28) .35px, transparen
   .service-group__count { font-size: 6px; }
   .rack-unit-topline { font-size: 6px; }
   .rack-bottomline { font-size: 6px; }
+}
+
+/* Product finish: warm aluminium, legible controls and a three-bay desktop rack. */
+:root { color-scheme: light; --page: #efeee9; --page-raised: #f7f6f1; --module: #f2f1ec; --module-raised: #e5e4de; --graphite: #c9c7c0; --paper: #191b1d; --steel: #565a5e; --muted: #73777b; }
+html, body { background: #efeee9; color: #191b1d; }
+.portal-shell { width: min(1720px, 100%); }
+.system-bar { grid-template-columns: auto auto minmax(190px, 1fr) auto; gap: 13px; border-color: #c2c0ba; background: #f7f6f1; box-shadow: 0 2px 0 #d9d7d0; }
+.system-id__text, .global-status strong, .header-stat strong, .header-time time { color: #1d1f21; }
+.global-status__label, .brand-version, .header-stat small, .header-time small { color: #62666a; }
+.system-search { border-color: #c5c3bd; background: #fbfaf6; }
+.system-search input { color: #191b1d; }
+.portal-nav { border-color: #c2c0ba; background: #e4e3dd; box-shadow: inset 0 1px #fff; }
+.portal-nav__label, .portal-nav__signal { color: #62666a; }
+.portal-nav__item { color: #36393c; }
+.portal-nav__item.is-active { border-color: #d6815e; background: #f5eee9; color: #191b1d; }
+.rack-frame { padding: 18px 34px; border-color: #aaa9a2; background-color: #d6d5cf; background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.2) 0 1px, transparent 1px 3px); box-shadow: inset 0 0 0 4px #c1c0b9, inset 0 0 0 5px #999891, 0 4px 0 rgba(32,33,34,.1); }
+.rack-frame::after { opacity: .25; }
+.rack-frame-rail { border-color: #979690; background: #e5e4de; color: #53575b; }
+.rack-frame-rail > i { border-color: #979690; background: #cac9c3; }
+.rack-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+.rack-unit { display: flex; min-width: 0; padding-inline: 8px; --unit-accent: #d45428; }
+.rack-unit--u02 { --unit-accent: #9c4c30; }
+.rack-unit--u03 { --unit-accent: #59636b; }
+.rack-face { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-inline: 10px; border-color: #aaa9a2; border-top: 3px solid var(--unit-accent); background-color: #f5f4ef; background-image: radial-gradient(rgba(60,61,62,.045) .5px, transparent .7px); background-size: 8px 8px; box-shadow: inset 0 1px #fff, inset 0 -2px #ddddd6, 0 2px 4px rgba(0,0,0,.1); }
+.rack-unit:hover .rack-face { border-color: #85837c; border-top-color: var(--unit-accent); background-color: #fbfaf6; }
+.rack-layout { grid-template-columns: minmax(0, 1fr); align-content: start; flex: 1; }
+.rack-identity, .rack-telemetry, .rack-services { min-width: 0; padding: 10px 7px; }
+.rack-identity, .rack-telemetry { border-right: 0; border-bottom: 1px solid #d2d0ca; }
+.rack-unit-topline { min-height: 28px; border-color: #d2d0ca; color: #4f5357; font-size: 8px; }
+.rack-vent-array i { border-color: #aaa9a2; background: #e3e2dc; }
+.rack-status-row { min-height: 19px; }
+.rack-agent { color: #62666a; }
+.rack-role { margin: 8px 0 5px; color: #62666a; }
+.rack-role strong, .rack-system { color: var(--unit-accent); }
+.rack-identity h3 { color: #191b1d; font-size: 15px; }
+.rack-description { display: -webkit-box; overflow: hidden; margin: 4px 0 7px; color: #55595d; font-size: 10px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rack-address { padding: 6px 7px; border-color: #282a2d; background: #242629; color: #f4f3ee; font-size: 8px; overflow-wrap: anywhere; }
+.rack-address span { color: #c8c9c8; }
+.rack-system { margin-top: 7px; font-size: 9px; }
+.hardware-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 7px; margin-top: 7px; padding-top: 7px; border-color: #d2d0ca; }
+.hardware-row { grid-template-columns: 13px 50px minmax(0, 1fr); gap: 4px; color: #696d71; }
+.hardware-row > span { color: #62666a; font-size: 8px; }
+.hardware-row strong { color: #222427; font-size: 8px; white-space: normal; overflow-wrap: anywhere; }
+.rack-subhead { padding-bottom: 7px; border-bottom-color: #d2d0ca; color: #34373a; font-size: 8px; }
+.rack-subhead small { color: #62666a; font-size: 7px; }
+.rack-subhead small svg { color: #cf5526; }
+.telemetry-grid { column-gap: 8px; }
+.gauge-row { padding-block: 6px 5px; border-bottom-color: #deddd7; }
+.gauge-label { color: #55595d; font-size: 8px; }
+.gauge-value { color: #222427; font-size: 10px; }
+.gauge-track { gap: 2px; margin-top: 5px; }
+.gauge-segment { height: 6px; border-color: #c6c4be; background: #e6e5df; }
+.rack-telemetry--idle .gauge-segment { border-color: #cbc9c3; background: #e7e6e0; }
+.gauge-foot, .unknown-note, .standby-note, .load-note { color: #666a6e; font-size: 7px; }
+.temperature-readout, .uptime-readout { min-height: 26px; border-bottom-color: #deddd7; color: #64686c; }
+.temperature-readout > span, .uptime-readout > span { color: #585c60; font-size: 7px; }
+.temperature-readout strong, .uptime-readout strong { color: #222427; font-size: 8px; }
+.service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding-top: 7px; }
+.rack-services .service-tile { min-height: 57px; padding: 6px 5px; border-color: #c7c5be; background: #eeede7; color: #202225; box-shadow: inset 0 1px #fff; }
+.rack-services .service-tile:hover, .rack-services .service-tile:focus-visible { border-color: #c46138; background: #f8f2ed; }
+.rack-services .service-tile__logo { width: 23px; height: 23px; padding: 2px; border-color: #d2d0ca; background: #f8f7f2; }
+.rack-services .service-tile__logo img { width: 18px; height: 18px; }
+.rack-services .service-tile__name { color: #202225; font-size: 9px; }
+.rack-services .service-tile__description { color: #5e6266; font-size: 7px; }
+.rack-services .service-tile__category, .rack-services .service-tile__state { color: #62666a; font-size: 7px; }
+.rack-services .service-tile__latency { font-size: 8px; }
+.rack-services .service-tile__open { color: #64686c; }
+.service-empty { padding: 11px 4px; color: #51555a; font-size: 8px; }
+.service-empty small { color: #6c7074; font-size: 8px; }
+.rack-bottomline { min-height: 26px; margin-top: auto; border-top-color: #d2d0ca; color: #65696d; font-size: 7px; }
+.rack-bottomline b { color: #282a2d; }
+.rack-search-note { color: #565a5e; }
+.rack-screw { border-color: #8e8c86; background: radial-gradient(circle at 35% 30%, #fff 0 1px, #b9b8b2 1.5px, #777670 100%); box-shadow: inset 0 0 0 2px #a5a39d; }
+.rack-screw::after { background: #66655f; }
+.portal-footer { color: #676a6d; }
+@media (min-width: 761px) and (max-width: 1240px) {
+  .rack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rack-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .system-bar { border-color: #c2c0ba; background: #f7f6f1; }
+  .portal-nav { border-color: #c2c0ba; background: #e4e3dd; }
+  .rack-frame { padding: 11px 25px; background-color: #d6d5cf; box-shadow: inset 0 0 0 3px #c1c0b9, inset 0 0 0 4px #999891; }
+  .rack-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rack-unit { min-height: 0; }
+  .rack-face { padding-inline: 9px; background-color: #f5f4ef; }
+  .rack-layout { grid-template-columns: minmax(0, 1fr); }
+  .rack-identity, .rack-telemetry { border-right: 0; border-bottom: 1px solid #d2d0ca; }
+  .rack-services { border-top: 0; }
+  .rack-identity h3 { font-size: 16px; }
+  .hardware-row > span, .hardware-row strong { font-size: 9px; }
+  .rack-bottomline { font-size: 8px; }
+}
+@media (max-width: 420px) {
+  .rack-frame { padding-inline: 18px; }
+  .rack-frame-rail { display: none; }
+  .rack-grid { gap: 9px; }
+  .rack-unit-topline { font-size: 7px; }
+  .hardware-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rack-services .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

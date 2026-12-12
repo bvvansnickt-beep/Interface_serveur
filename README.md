@@ -8,9 +8,9 @@ The runtime manifest in `config/servers.json` is the authoritative inventory for
 
 | Rack unit | Platform | Services declared in the local manifest |
 |---|---|---|
-| U01 | Debian 13, CasaOS host | CasaOS, RomM, Nuit de l’Info |
-| U02 | Debian 13, Docker host | Immich, Homelab Portal, Downtify, Nextcloud |
-| U03 | Windows 11 | Telemetry agent; no service tiles declared |
+| U01 | ASUS laptop, Debian 13, CasaOS | CasaOS, RomM, Nuit de l’Info |
+| U02 | HP ProDesk 400 G5 Mini, Debian 13, Docker | Immich, Homelab Portal, Downtify, Nextcloud |
+| U03 | Windows 11, Ryzen 7 5700X, RTX 5060 Ti 8 GB | Telemetry agent; no service tiles declared |
 | Unassigned | Host not confirmed | Navidrome (`UNKNOWN`, no URL) |
 
 Downtify and Nextcloud are configured on U02 in the ignored runtime manifest. Their private service URLs are intentionally absent from this public README. Navidrome remains an unassigned placeholder with no URL and is shown as `UNKNOWN`. The other rows are configured entries, not a live availability report; the API must be queried to know current reachability. Historical instructions are not treated as proof of deployment or as a source of active URLs.

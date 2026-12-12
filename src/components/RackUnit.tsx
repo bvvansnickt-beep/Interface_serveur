@@ -27,9 +27,8 @@ function ratio(used: number | null, total: number | null): number | null {
   return Math.max(0, Math.min(100, (used / total) * 100));
 }
 
-function HardwareRow({ icon: Icon, label, value }: HardwareRowProps): React.JSX.Element | null {
-  if (!value) return null;
-  return <div className="hardware-row"><Icon aria-hidden="true" size={13} /><span>{label}</span><strong title={value}>{value}</strong></div>;
+function HardwareRow({ icon: Icon, label, value }: HardwareRowProps): React.JSX.Element {
+  return <div className="hardware-row"><Icon aria-hidden="true" size={13} /><span>{label}</span><strong title={value ?? "N/A"}>{value ?? "N/A"}</strong></div>;
 }
 
 function Temperature({ label, value, kind }: { label: string; value: number | null; kind: "cpu" | "gpu" }): React.JSX.Element {
@@ -64,7 +63,7 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot, search
       <span className="rack-screw rack-screw--bottom-right" aria-hidden="true" />
       <div className="rack-face">
         <div className="rack-unit-topline">
-          <span>HLP / {rackPosition} · CONTROL NODE</span>
+          <span>HLP / {rackPosition}</span>
           <span className="rack-vent-array" aria-hidden="true">{Array.from({ length: 12 }, (_, slot) => <i key={slot} />)}</span>
           <span>19 IN · 1U · {String(index + 1).padStart(2, "0")} / 03</span>
         </div>
@@ -86,7 +85,6 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot, search
               <HardwareRow icon={Monitor} label="GPU" value={hardware?.gpuModel} />
               <HardwareRow icon={MemoryStick} label="RAM" value={hardware?.ramTotal} />
               <HardwareRow icon={HardDrive} label="STOCKAGE" value={hardware?.storage} />
-              {!hardware?.cpuModel && !hardware?.gpuModel && !hardware?.ramTotal && !hardware?.storage && <span className="hardware-empty">SPÉCIFICATIONS NON CONFIGURÉES</span>}
             </div>
           </section>
 
