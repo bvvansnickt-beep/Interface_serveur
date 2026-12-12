@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServersConfig } from "@/lib/config";
+import { getRuntimeConfig } from "@/lib/config";
 import { checkServer } from "@/lib/health";
 import { fetchMachineMetrics } from "@/lib/telemetry";
 import type { MachineMetricsResult, MetricsApiResponse, ServiceAvailabilityResult, ServerConfig } from "@/types/homelab";
@@ -24,7 +24,7 @@ async function collectMachine(server: ServerConfig): Promise<{ machine: MachineM
 
 export async function GET(): Promise<NextResponse<MetricsApiResponse | { error: string }>> {
   try {
-    const servers = await getServersConfig();
+    const { servers } = await getRuntimeConfig();
     const settled = await Promise.allSettled(servers.map(collectMachine));
     const machines: MachineMetricsResult[] = [];
     const services: ServiceAvailabilityResult[] = [];
@@ -53,7 +53,7 @@ export async function GET(): Promise<NextResponse<MetricsApiResponse | { error: 
         services.push(...server.services.map((service): ServiceAvailabilityResult => ({
           serverId: server.id,
           serviceId: service.id,
-          state: "error",
+          state: service.url ? "error" : "unknown",
           latencyMs: null,
         })));
       }

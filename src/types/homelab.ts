@@ -1,10 +1,15 @@
 export interface ServiceConfig {
   id: string;
   name: string;
-  url: string;
+  url?: string;
   icon: string;
   category: string;
   description: string;
+}
+
+export interface PortalRuntimeConfig {
+  servers: ServerConfig[];
+  unassignedServices: ServiceConfig[];
 }
 
 export interface HardwareConfig {
@@ -27,7 +32,7 @@ export interface ServerConfig {
   services: ServiceConfig[];
 }
 
-export type HealthState = "online" | "offline" | "timeout" | "error";
+export type HealthState = "online" | "offline" | "timeout" | "error" | "unknown";
 
 export interface ServiceHealthResult {
   serviceId: string;
@@ -37,7 +42,7 @@ export interface ServiceHealthResult {
 
 export interface ServerHealthResult {
   serverId: string;
-  state: "online" | "offline";
+  state: "online" | "offline" | "unknown";
   services: ServiceHealthResult[];
 }
 
@@ -73,7 +78,7 @@ export interface MachineMetricsResult {
 export interface ServiceAvailabilityResult {
   serverId: string;
   serviceId: string;
-  state: "online" | "offline" | "timeout" | "error";
+  state: HealthState;
   latencyMs: number | null;
 }
 

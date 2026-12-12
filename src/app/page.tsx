@@ -1,10 +1,10 @@
 import { Portal } from "@/components/Portal";
-import { getServersConfig } from "@/lib/config";
+import { getRuntimeConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage(): Promise<React.JSX.Element> {
-  const servers = await getServersConfig();
+  const { servers, unassignedServices } = await getRuntimeConfig();
   const portalServers = servers.map((server) => ({
     id: server.id,
     rackUnit: server.rackUnit,
@@ -15,5 +15,5 @@ export default async function HomePage(): Promise<React.JSX.Element> {
     hardware: server.hardware,
     services: server.services,
   }));
-  return <Portal servers={portalServers} refreshIntervalMs={Number(process.env.REFRESH_INTERVAL_MS) || 5000} />;
+  return <Portal servers={portalServers} unassignedServices={unassignedServices} refreshIntervalMs={Number(process.env.REFRESH_INTERVAL_MS) || 5000} />;
 }

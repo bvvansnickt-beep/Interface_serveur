@@ -9,10 +9,11 @@ The runtime manifest in `config/servers.json` is the authoritative inventory for
 | Rack unit | Platform | Services declared in the local manifest |
 |---|---|---|
 | U01 | Debian 13, CasaOS host | CasaOS, RomM, Nuit de l’Info |
-| U02 | Debian 13, Docker host | Immich, Homelab Portal |
+| U02 | Debian 13, Docker host | Immich, Homelab Portal, Downtify, Nextcloud |
 | U03 | Windows 11 | Telemetry agent; no service tiles declared |
+| Unassigned | Host not confirmed | Navidrome (`UNKNOWN`, no URL) |
 
-These are configured entries, not a live availability report. The API must be queried to know current reachability. Downtify and Navidrome appear in historical notes but are absent from this manifest; Nextcloud appears in historical installation instructions, which do not confirm a current installation. Do not copy historical URLs or credentials into the live configuration without checking the host first.
+Downtify and Nextcloud are configured on U02 in the ignored runtime manifest. Their private service URLs are intentionally absent from this public README. Navidrome remains an unassigned placeholder with no URL and is shown as `UNKNOWN`. The other rows are configured entries, not a live availability report; the API must be queried to know current reachability. Historical instructions are not treated as proof of deployment or as a source of active URLs.
 
 ## Architecture
 
@@ -20,7 +21,7 @@ These are configured entries, not a live availability report. The API must be qu
 flowchart LR
   Browser[Private browser] -->|same-origin polling| Portal[Homelab Portal<br/>Next.js /api/metrics]
   Portal -->|Tailscale / HTTPS or HTTP probes| U01[U01 · Debian 13<br/>CasaOS · RomM · Nuit de l’Info]
-  Portal -->|Tailscale / probes| U02[U02 · Debian 13 + Docker<br/>Immich · Portal]
+  Portal -->|Tailscale / probes| U02[U02 · Debian 13 + Docker<br/>Immich · Portal · Downtify · Nextcloud]
   Portal -->|Tailscale / agent| U03[U03 · Windows 11<br/>Telemetry]
   U01 --> Agent1[Linux metrics agent]
   U02 --> Agent2[Linux metrics agent]
@@ -38,9 +39,11 @@ Tailscale provides private connectivity between enrolled devices. The exact rout
 - Five-second polling by default, visibility-aware refresh and manual refresh.
 - Explicit unavailable states for missing or invalid values.
 - Service cards grouped by host, with independent service state and latency.
+- Service catalogue subdivided by configured category, with explicit ONLINE, OFFLINE, TIMEOUT, ERROR and UNKNOWN counts.
 - Search by host, hardware or configured service.
+- Direct drill-down from each overview node to its rack faceplate and hosted service links.
 
-The current UI already uses segmented gauges, physical rack rails, status LEDs, dark monochrome surfaces and a restrained orange accent. Service tiles are generated from runtime configuration; an absent service is never invented in the UI.
+The current UI uses segmented gauges, physical rack rails, mounting screws, a subtle dot field and concentric glyph marks on mixed graphite and warm-aluminium surfaces. Service tiles are generated from runtime configuration; an absent service is never invented in the UI. Host reachability, agent reachability and service probes remain separate signals.
 
 ## Run locally
 

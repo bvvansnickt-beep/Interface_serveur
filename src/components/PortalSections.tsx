@@ -4,13 +4,15 @@ import { SegmentGauge } from "@/components/SegmentGauge";
 import { ServiceTile } from "@/components/ServiceTile";
 import { formatGb, formatPercent, formatTemperature } from "@/lib/metrics-format";
 import { getAgentStatusLabel } from "@/lib/agent-status.mjs";
-import { findServiceStatus } from "@/lib/service-status.mjs";
-import type { MachineMetricsResult, MetricsApiResponse, ServerConfig } from "@/types/homelab";
+import { createInfrastructureRoster } from "@/lib/infrastructure-roster.mjs";
+import { findServiceStatus, summarizeServiceAvailability, UNASSIGNED_SERVER_ID } from "@/lib/service-status.mjs";
+import type { MachineMetricsResult, MetricsApiResponse, ServerConfig, ServiceConfig, ServiceAvailabilityResult } from "@/types/homelab";
 
 export type PortalServer = Omit<ServerConfig, "metricsUrl">;
 
 interface SharedViewProps {
   servers: PortalServer[];
+  unassignedServices: ServiceConfig[];
   metricsById: ReadonlyMap<string, MachineMetricsResult>;
   services: MetricsApiResponse["services"];
   hasSnapshot: boolean;
@@ -52,8 +54,27 @@ function agentLabel(metrics: MachineMetricsResult | undefined): string {
   return getAgentStatusLabel(metrics.agentStatus);
 }
 
-function onlineServicesFor(server: PortalServer, services: SharedViewProps["services"]): number {
-  return services.filter((service) => service.serverId === server.id && service.state === "online").length;
+function unassignedServiceMatches(service: ServiceConfig, query: string): boolean {
+  if (!query) return true;
+  return [service.name, service.description, service.category, "hôte à identifier", "unknown"]
+    .some((value) => normalized(value).includes(query));
+}
+
+function ServiceCategoryGroups({ services, serverName, statusFor }: { services: ServiceConfig[]; serverName?: string; statusFor: (serviceId: string) => ServiceAvailabilityResult | undefined }): React.JSX.Element {
+  const categories = [...new Set(services.map((service) => service.category))].sort((left, right) => left.localeCompare(right, "fr"));
+  return (
+    <>
+      {categories.map((category) => {
+        const categorized = services.filter((service) => service.category === category);
+        return (
+          <div className="service-category" key={category}>
+            <div className="service-category__heading"><span>{category.toUpperCase()}</span><small>{String(categorized.length).padStart(2, "0")} MODULE{categorized.length > 1 ? "S" : ""}</small></div>
+            <div className="service-catalog__grid">{categorized.map((service) => <ServiceTile key={service.id} service={service} serverName={serverName} status={statusFor(service.id)} />)}</div>
+          </div>
+        );
+      })}
+    </>
+  );
 }
 
 function machineTone(metrics: MachineMetricsResult | undefined): string {
@@ -62,49 +83,60 @@ function machineTone(metrics: MachineMetricsResult | undefined): string {
   return metrics.agentOnline ? "online" : "offline";
 }
 
-export function OverviewSection({ servers, metricsById, services, hasSnapshot, query }: SharedViewProps): React.JSX.Element {
+export function OverviewSection({ servers, unassignedServices, metricsById, services, hasSnapshot, query, onInspectServer }: SharedViewProps & { onInspectServer: (serverId: string) => void }): React.JSX.Element {
   const normalizedQuery = normalized(query);
   const visibleServers = servers.filter((server) => serverMatches(server, normalizedQuery)
     || server.services.some((service) => serviceMatches(server, service, normalizedQuery)));
   const agentsOnline = servers.filter((server) => metricsById.get(server.id)?.agentOnline).length;
   const agentsPartial = servers.filter((server) => metricsById.get(server.id)?.agentStatus === "partial").length;
-  const servicesOnline = services.filter((service) => service.state === "online").length;
-  const servicesFailed = services.filter((service) => service.state !== "online").length;
-  const serviceTotal = servers.reduce((total, server) => total + server.services.length, 0);
-  const offlineAgents = hasSnapshot ? servers.length - agentsOnline : 0;
+  const configuredServices = servers.flatMap((server) => server.services.map((service) => ({ serverId: server.id, serviceId: service.id })))
+    .concat(unassignedServices.map((service) => ({ serverId: UNASSIGNED_SERVER_ID, serviceId: service.id })));
+  const serviceSummary = summarizeServiceAvailability(configuredServices, services, hasSnapshot);
+  const serviceTotal = servers.reduce((total, server) => total + server.services.length, unassignedServices.length);
+  const agentsUnavailable = servers.filter((server) => {
+    const agent = metricsById.get(server.id);
+    return agent !== undefined && !agent.agentOnline && agent.agentStatus !== "unconfigured";
+  }).length;
+  const agentsUnconfigured = servers.filter((server) => metricsById.get(server.id)?.agentStatus === "unconfigured").length;
 
   return (
     <div className="portal-view">
       <ViewHeading index="01" title="Vue d’ensemble" description="État opérationnel des nœuds, agents et services configurés." trailing={<span className="live-stamp"><i aria-hidden="true" />{hasSnapshot ? "SNAPSHOT API REÇU" : "EN ATTENTE DU PREMIER RELEVÉ"}</span>} />
+      <section className="overview-stage" aria-label="Registre des nœuds">
+        <div className="overview-stage__instrument">
+          <span className="eyebrow">HLP / CONTROL SURFACE</span>
+          <div className="overview-stage__quantity"><strong>{String(servers.length).padStart(2, "0")}</strong><span>NŒUDS<br />ENREGISTRÉS</span></div>
+          <div className="overview-stage__status"><i aria-hidden="true" /><span>AGENTS JOIGNABLES</span><strong>{hasSnapshot ? `${agentsOnline} / ${servers.length}` : "— / " + servers.length}</strong></div>
+          <div className="overview-stage__trim"><span>LIVE TELEMETRY</span><span>HOMELAB / 01</span></div>
+        </div>
+        <div className="overview-stage__register">
+          <PanelLabel>REGISTRE DES UNITÉS · ÉTAT DE L’AGENT</PanelLabel>
+          {visibleServers.map((server, index) => {
+            const metrics = metricsById.get(server.id);
+            const tone = machineTone(metrics);
+            return (
+              <div className="overview-stage__row" key={server.id}>
+                <span className="overview-stage__rack">{server.rackUnit ?? `U${String(index + 1).padStart(2, "0")}`}</span>
+                <span className="overview-stage__identity"><strong>{server.name}</strong><small>{server.role ?? server.hardware?.os ?? "NŒUD SERVEUR"}</small></span>
+                <span className="overview-stage__agent"><i className={`led led--${tone}`} aria-hidden="true" /><span>{agentLabel(metrics)}</span></span>
+                <span className="overview-stage__service-count">{String(server.services.length).padStart(2, "0")} SVC</span>
+                <button type="button" className="overview-stage__open" onClick={() => onInspectServer(server.id)} aria-label={`Ouvrir la faceplate de ${server.name}`}>OUVRIR <Activity aria-hidden="true" size={13} /></button>
+              </div>
+            );
+          })}
+          {visibleServers.length === 0 && <div className="overview-stage__empty">AUCUN NŒUD CORRESPONDANT</div>}
+        </div>
+      </section>
       <section className="overview-panel overview-panel--enhanced" aria-label="État général du homelab">
         <PanelLabel>INFRASTRUCTURE · SYNTHÈSE</PanelLabel>
         <div className="overview-grid">
           <div className="overview-cell"><span className="overview-icon"><Server aria-hidden="true" size={15} /></span><span className="overview-copy"><small>NŒUDS CONFIGURÉS</small><strong className="mono">{String(servers.length).padStart(2, "0")}</strong><em>{hasSnapshot ? `${agentsOnline} AGENT${agentsOnline > 1 ? "S" : ""} JOIGNABLE${agentsOnline > 1 ? "S" : ""}` : "PAS DE SNAPSHOT"}</em></span></div>
-          <div className="overview-cell"><span className="overview-icon"><Activity aria-hidden="true" size={15} /></span><span className="overview-copy"><small>AGENTS À CONTRÔLER</small><strong className="mono">{hasSnapshot ? String(offlineAgents).padStart(2, "0") : "—"}</strong><em>{hasSnapshot ? `${agentsPartial} ÉTAT${agentsPartial > 1 ? "S" : ""} PARTIEL${agentsPartial > 1 ? "S" : ""}` : "AUCUN SNAPSHOT"}</em></span></div>
-          <div className="overview-cell"><span className="overview-icon"><Check aria-hidden="true" size={15} /></span><span className="overview-copy"><small>SERVICES EN LIGNE</small><strong className="mono">{hasSnapshot ? `${String(servicesOnline).padStart(2, "0")} / ${String(serviceTotal).padStart(2, "0")}` : `— / ${String(serviceTotal).padStart(2, "0")}`}</strong><em>{hasSnapshot ? `${servicesFailed} INDISPONIBLE${servicesFailed > 1 ? "S" : ""}` : "AUCUN SNAPSHOT"}</em></span></div>
+          <div className="overview-cell"><span className="overview-icon"><Activity aria-hidden="true" size={15} /></span><span className="overview-copy"><small>AGENTS NON JOIGNABLES</small><strong className="mono">{hasSnapshot ? String(agentsUnavailable).padStart(2, "0") : "—"}</strong><em>{hasSnapshot ? "TIMEOUT · ERREUR · PERTE RÉSEAU" : "AUCUN SNAPSHOT"}</em></span></div>
+          <div className="overview-cell"><span className="overview-icon"><Server aria-hidden="true" size={15} /></span><span className="overview-copy"><small>AGENTS NON CONFIGURÉS</small><strong className="mono">{hasSnapshot ? String(agentsUnconfigured).padStart(2, "0") : "—"}</strong><em>{hasSnapshot ? "AUCUNE URL DE COLLECTE" : "AUCUN SNAPSHOT"}</em></span></div>
           <div className="overview-cell"><span className="overview-icon"><Layers3 aria-hidden="true" size={15} /></span><span className="overview-copy"><small>MESURES PARTIELLES</small><strong className="mono">{hasSnapshot ? String(agentsPartial).padStart(2, "0") : "—"}</strong><em>{hasSnapshot ? "AGENT JOIGNABLE · VALEURS N/A" : "AUCUN SNAPSHOT"}</em></span></div>
-        </div>
-      </section>
-
-      <section className="overview-nodes" aria-labelledby="overview-nodes-title">
-        <div className="section-titleline"><div><span className="eyebrow">02 / MACHINE STATUS</span><h2 id="overview-nodes-title">Nœuds de l’infrastructure</h2></div><span className="mono">{String(servers.length).padStart(2, "0")} UNITÉS</span></div>
-        <div className="overview-node-grid">
-          {visibleServers.map((server, index) => {
-            const metrics = metricsById.get(server.id);
-            const serviceCount = server.services.length;
-            const serviceOnline = onlineServicesFor(server, services);
-            const tone = machineTone(metrics);
-            return (
-              <article className="overview-node" key={server.id}>
-                <div className="overview-node__top"><span>{server.rackUnit ?? `U${String(index + 1).padStart(2, "0")}`}</span><i className={`led led--${tone}`} aria-hidden="true" /></div>
-                <h3>{server.name}</h3><p>{server.role ?? server.hardware?.os ?? "NŒUD SERVEUR"}</p>
-                <div className="overview-node__status"><span>AGENT</span><strong className={`tone-${tone === "online" ? "green" : tone === "partial" ? "amber" : tone === "offline" ? "red" : "neutral"}`}>{agentLabel(metrics)}</strong></div>
-                <div className="overview-node__status"><span>SERVICES</span><strong>{hasSnapshot ? `${serviceOnline} / ${serviceCount} ONLINE` : `${serviceCount} CONFIGURÉ${serviceCount > 1 ? "S" : ""}`}</strong></div>
-                <div className="overview-node__footer"><span>{metrics?.uptime ?? "UPTIME N/A"}</span><span>{metrics?.cpuPercent === null || metrics?.cpuPercent === undefined ? "CPU —" : `CPU ${formatPercent(metrics.cpuPercent)}`}</span></div>
-              </article>
-            );
-          })}
-          {visibleServers.length === 0 && <p className="empty-rack"><span>AUCUN NŒUD CORRESPONDANT</span><small>Essayez un nom, un matériel ou un service déclaré.</small></p>}
+          <div className="overview-cell"><span className="overview-icon"><Check aria-hidden="true" size={15} /></span><span className="overview-copy"><small>SERVICES ONLINE</small><strong className="mono">{hasSnapshot ? `${String(serviceSummary.online).padStart(2, "0")} / ${String(serviceTotal).padStart(2, "0")}` : `— / ${String(serviceTotal).padStart(2, "0")}`}</strong><em>{hasSnapshot ? "SONDES HTTP RÉUSSIES" : "AUCUN SNAPSHOT"}</em></span></div>
+          <div className="overview-cell"><span className="overview-icon"><AlertTriangle aria-hidden="true" size={15} /></span><span className="overview-copy"><small>SERVICES INDISPONIBLES</small><strong className="mono">{hasSnapshot ? String(serviceSummary.unavailable).padStart(2, "0") : "—"}</strong><em>{hasSnapshot ? `${serviceSummary.offline} OFFLINE · TIMEOUT / ERROR DISTINCTS` : "AUCUN SNAPSHOT"}</em></span></div>
+          <div className="overview-cell"><span className="overview-icon"><Layers3 aria-hidden="true" size={15} /></span><span className="overview-copy"><small>SERVICES UNKNOWN</small><strong className="mono">{serviceSummary.unknown === null ? "—" : String(serviceSummary.unknown).padStart(2, "0")}</strong><em>{hasSnapshot ? "AUCUN RÉSULTAT ASSOCIÉ" : "AUCUN SNAPSHOT"}</em></span></div>
         </div>
       </section>
 
@@ -118,21 +150,15 @@ export function OverviewSection({ servers, metricsById, services, hasSnapshot, q
 
 export function InfrastructureSection({ servers, metricsById, services, hasSnapshot, query }: SharedViewProps): React.JSX.Element {
   const normalizedQuery = normalized(query);
-  const visibleServers = servers.flatMap((server, index) => {
-    if (!normalizedQuery) return [{ server, index }];
-    const hostMatches = serverMatches(server, normalizedQuery);
-    const matchingServices = server.services.filter((service) => serviceMatches(server, service, normalizedQuery));
-    if (!hostMatches && matchingServices.length === 0) return [];
-    return [{ server: hostMatches ? server : { ...server, services: matchingServices }, index }];
-  });
+  const roster = createInfrastructureRoster(servers, normalizedQuery, serverMatches, serviceMatches);
   return (
     <div className="portal-view">
-      <ViewHeading index="02" title="Infrastructure" description="Machines physiques, télémétrie et services associés dans le rack." trailing={<span className="rack-index"><Server aria-hidden="true" size={15} /> RACK 19&quot; <b>{"//"}</b> <strong>{String(visibleServers.length).padStart(2, "0")} NŒUDS</strong></span>} />
+      <ViewHeading index="02" title="Infrastructure" description="Machines physiques, télémétrie et services associés dans le rack." trailing={<span className="rack-index"><Server aria-hidden="true" size={15} /> RACK 19&quot; <b>{"//"}</b> <strong>{String(servers.length).padStart(2, "0")} UNITÉS PRÉSERVÉES</strong></span>} />
+      {normalizedQuery && <p className="rack-search-note" role="status">Recherche active · l’unité correspondante est repérée, les autres machines restent dans le rack.</p>}
       <div className="rack-frame" aria-label="Unités de la baie">
         <div className="rack-frame-rail" aria-hidden="true"><span>H</span><i /><i /><i /><i /><small>01 — 03</small></div>
         <div className="rack-grid">
-          {visibleServers.map(({ server, index }) => <RackUnit key={server.id} server={server} index={index} metrics={metricsById.get(server.id)} services={services} hasSnapshot={hasSnapshot} />)}
-          {visibleServers.length === 0 && <div className="empty-rack"><span>AUCUNE UNITÉ CORRESPONDANTE</span><small>Essayez un nom, un matériel ou un service déclaré.</small></div>}
+          {roster.map(({ server, index, isSearchMatch }) => <RackUnit key={server.id} server={server} index={index} metrics={metricsById.get(server.id)} services={services} hasSnapshot={hasSnapshot} searchMatch={normalizedQuery ? isSearchMatch : undefined} />)}
         </div>
         <div className="rack-frame-rail rack-frame-rail--right" aria-hidden="true"><span>H</span><i /><i /><i /><i /><small>19 IN</small></div>
       </div>
@@ -140,9 +166,10 @@ export function InfrastructureSection({ servers, metricsById, services, hasSnaps
   );
 }
 
-export function ServicesSection({ servers, services, hasSnapshot, query }: SharedViewProps): React.JSX.Element {
+export function ServicesSection({ servers, unassignedServices, services, hasSnapshot, query }: SharedViewProps): React.JSX.Element {
   const normalizedQuery = normalized(query);
-  const serviceCount = servers.reduce((count, server) => count + server.services.filter((service) => serviceMatches(server, service, normalizedQuery)).length, 0);
+  const pendingServices = unassignedServices.filter((service) => unassignedServiceMatches(service, normalizedQuery));
+  const serviceCount = servers.reduce((count, server) => count + server.services.filter((service) => serviceMatches(server, service, normalizedQuery)).length, pendingServices.length);
   return (
     <div className="portal-view">
       <ViewHeading index="03" title="Services" description="Catalogue des services réellement déclarés par le manifeste runtime." trailing={<span className="mono view-counter">{String(serviceCount).padStart(2, "0")} ENTRÉES</span>} />
@@ -157,10 +184,16 @@ export function ServicesSection({ servers, services, hasSnapshot, query }: Share
             return (
               <section className="service-group" key={server.id} aria-labelledby={`service-group-${server.id}`}>
                 <div className="service-group__heading"><span className="service-group__rack">{rackId}</span><div><h2 id={`service-group-${server.id}`}>{server.name}</h2><p>{server.role ?? server.hardware?.os ?? "HÔTE HOMELAB"}</p></div><span className="service-group__count">{String(filtered.length).padStart(2, "0")} SERVICES</span></div>
-                <div className="service-catalog__grid">{filtered.map((service) => <ServiceTile key={`${server.id}:${service.id}`} service={service} serverName={server.name} status={findServiceStatus(services, server.id, service.id)} />)}</div>
+                <ServiceCategoryGroups services={filtered} serverName={server.name} statusFor={(serviceId) => findServiceStatus(services, server.id, serviceId)} />
               </section>
             );
           })}
+          {pendingServices.length > 0 && (
+            <section className="service-group service-group--unassigned" aria-labelledby="service-group-unassigned">
+              <div className="service-group__heading"><span className="service-group__rack">??</span><div><h2 id="service-group-unassigned">Hôte à identifier</h2><p>EMPLACEMENT NON CONFIRMÉ · AUCUNE URL D’ACCÈS</p></div><span className="service-group__count">{String(pendingServices.length).padStart(2, "0")} SERVICES UNKNOWN</span></div>
+              <ServiceCategoryGroups services={pendingServices} statusFor={(serviceId) => findServiceStatus(services, UNASSIGNED_SERVER_ID, serviceId)} />
+            </section>
+          )}
         </div>
       )}
       <p className="view-note"><AlertTriangle aria-hidden="true" size={14} />{hasSnapshot ? "La disponibilité est sondée service par service; elle ne déduit pas l’état de l’agent." : "Les états apparaîtront après la première réponse valide de l’API."}</p>
@@ -209,6 +242,7 @@ export function MonitoringSection({ servers, metricsById, query, hasSnapshot }: 
           );
         })}
       </div>
+      <p className="view-note"><Activity aria-hidden="true" size={14} />L’API actuelle ne fournit ni mesures réseau ni historique temporel ; aucun débit ou graphique historique n’est simulé.</p>
       {!hasSnapshot && <p className="view-note"><Activity aria-hidden="true" size={14} />Pas encore de relevé : les champs restent vides jusqu’à la réponse réelle des agents.</p>}
     </div>
   );

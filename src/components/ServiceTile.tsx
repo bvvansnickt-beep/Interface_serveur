@@ -34,17 +34,19 @@ function fallbackFor(service: ServiceConfig): typeof AppWindow {
 export function ServiceTile({ service, serverName, status }: ServiceTileProps): React.JSX.Element {
   const online = status?.state === "online";
   const latencyTone = getLatencyColor(status?.latencyMs ?? null, status?.state);
-  return (
-    <a className="service-tile" href={service.url} target="_blank" rel="noopener noreferrer" aria-label={"Ouvrir " + service.name + " dans un nouvel onglet"} title={service.category + " · " + service.description}>
+  const indicatorTone = online ? "online" : status && status.state !== "unknown" ? "offline" : "unknown";
+  const tileContent = (
+    <>
       <ImageLogo reference={serviceLogos[service.id] ?? null} label={service.name} Fallback={fallbackFor(service)} className="service-tile__logo" />
       <span className="service-tile__main">
         <strong className="service-tile__name">{service.name}</strong>
         <small className="service-tile__description">{service.description}</small>
       </span>
-      <span className="service-tile__category">{serverName ? `${service.category} · ${serverName}` : service.category}</span>
-      <span className="service-tile__state"><i className={"mini-led mini-led--" + (online ? "online" : status ? "offline" : "unknown")} aria-hidden="true" />{getServiceStateLabel(status?.state)}</span>
+      <span className="service-tile__category">{service.category} · {serverName ?? "HÔTE À IDENTIFIER"}</span>
+      <span className="service-tile__state"><i className={"mini-led mini-led--" + indicatorTone} aria-hidden="true" />{getServiceStateLabel(status?.state)}</span>
       <span className={"service-tile__latency tone-" + latencyTone}>{online && status?.latencyMs !== null && status?.latencyMs !== undefined ? Math.round(status.latencyMs).toString().padStart(3, "0") + " ms" : status?.state === "timeout" ? "TIMEOUT" : status?.state === "offline" ? "OFFLINE" : "— ms"}</span>
-      <ArrowUpRight aria-hidden="true" size={14} className="service-tile__open" />
-    </a>
+    </>
   );
+  if (!service.url) return <div className="service-tile service-tile--unassigned" role="group" aria-label={`${service.name} · hôte et URL non confirmés`} title={service.category + " · " + service.description}>{tileContent}</div>;
+  return <a className="service-tile" href={service.url} target="_blank" rel="noopener noreferrer" aria-label={"Ouvrir " + service.name + " dans un nouvel onglet"} title={service.category + " · " + service.description}>{tileContent}<ArrowUpRight aria-hidden="true" size={14} className="service-tile__open" /></a>;
 }

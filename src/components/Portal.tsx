@@ -14,20 +14,21 @@ import {
 } from "@/components/PortalSections";
 import { useMetricsPolling } from "@/lib/useMetricsPolling";
 import { getInfrastructureState } from "@/lib/agent-status.mjs";
-import type { ServerConfig } from "@/types/homelab";
+import type { ServerConfig, ServiceConfig } from "@/types/homelab";
 
 interface PortalProps {
   servers: Array<Omit<ServerConfig, "metricsUrl">>;
+  unassignedServices: ServiceConfig[];
   refreshIntervalMs: number;
 }
 
-export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.Element {
+export function Portal({ servers, unassignedServices, refreshIntervalMs }: PortalProps): React.JSX.Element {
   const [query, setQuery] = useState("");
-  const [activeSection, setActiveSection] = useState<PortalSection>("overview");
+  const [activeSection, setActiveSection] = useState<PortalSection>("infrastructure");
   const { data, loading, error, refresh } = useMetricsPolling(Math.max(1000, refreshIntervalMs));
   const machineById = useMemo(() => new Map(data?.machines.map((machine) => [machine.machineId, machine]) ?? []), [data]);
   const onlineCount = data?.machines.filter((machine) => machine.agentOnline).length ?? 0;
-  const serviceTotalCount = servers.reduce((total, server) => total + server.services.length, 0);
+  const serviceTotalCount = servers.reduce((total, server) => total + server.services.length, unassignedServices.length);
   const serviceOnlineCount = data?.services.filter((service) => service.state === "online").length ?? 0;
   const hasPartialMetrics = data?.machines.some((machine) => machine.agentStatus === "partial") ?? false;
   const globalState = !data ? "unknown" : getInfrastructureState({
@@ -39,10 +40,17 @@ export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.E
   });
   const sharedProps = {
     servers,
+    unassignedServices,
     metricsById: machineById,
     services: data?.services ?? [],
     hasSnapshot: data !== null,
     query,
+  };
+  const inspectServer = (serverId: string): void => {
+    const server = servers.find((candidate) => candidate.id === serverId);
+    if (!server) return;
+    setQuery(server.name);
+    setActiveSection("infrastructure");
   };
 
   return (
@@ -62,7 +70,7 @@ export function Portal({ servers, refreshIntervalMs }: PortalProps): React.JSX.E
       <PortalNavigation activeSection={activeSection} onSelect={setActiveSection} />
       {error && <div role="status" className="telemetry-alert"><AlertTriangle aria-hidden="true" size={15} />{error}</div>}
       <div className="portal-content" key={activeSection}>
-        {activeSection === "overview" && <OverviewSection {...sharedProps} />}
+        {activeSection === "overview" && <OverviewSection {...sharedProps} onInspectServer={inspectServer} />}
         {activeSection === "infrastructure" && <InfrastructureSection {...sharedProps} />}
         {activeSection === "services" && <ServicesSection {...sharedProps} />}
         {activeSection === "monitoring" && <MonitoringSection {...sharedProps} />}

@@ -36,7 +36,7 @@ export function formatTemperature(value: number | null): string {
 }
 
 export function getLatencyColor(value: number | null, state: string | undefined): "green" | "amber" | "red" | "neutral" {
-  if (state === undefined) return "neutral";
+  if (state === undefined || state === "unknown") return "neutral";
   if (state !== "online" || value === null) return "red";
   if (value >= SERVICE_LATENCY_THRESHOLDS_MS.slow) return "red";
   if (value >= SERVICE_LATENCY_THRESHOLDS_MS.good) return "amber";

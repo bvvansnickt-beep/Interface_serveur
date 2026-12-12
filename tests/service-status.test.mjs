@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { classifyAgentFailure, getAgentStatusLabel, getInfrastructureState } from "../src/lib/agent-status.mjs";
-import { createRefreshQueue, findServiceStatus, getServiceStateLabel } from "../src/lib/service-status.mjs";
+import { createRefreshQueue, findServiceStatus, getServiceStateLabel, summarizeServiceAvailability } from "../src/lib/service-status.mjs";
 
 test("keeps agent timeouts distinct from unreachable agents and bad responses", () => {
   const timeout = new Error("deadline exceeded");
@@ -50,6 +50,30 @@ test("renders an unreceived service state as UNKNOWN, never ONLINE", () => {
   assert.equal(getServiceStateLabel("timeout"), "TIMEOUT");
   assert.equal(getServiceStateLabel("offline"), "OFFLINE");
   assert.equal(getServiceStateLabel("error"), "ERROR");
+});
+
+test("summarizes online, offline, unavailable, and missing service probes independently", () => {
+  const configured = ["online", "offline", "timeout", "error", "unknown", "missing"].map((serviceId) => ({ serverId: "u01", serviceId }));
+  const results = [
+    { serverId: "u01", serviceId: "online", state: "online", latencyMs: 21 },
+    { serverId: "u01", serviceId: "offline", state: "offline", latencyMs: null },
+    { serverId: "u01", serviceId: "timeout", state: "timeout", latencyMs: null },
+    { serverId: "u01", serviceId: "error", state: "error", latencyMs: null },
+    { serverId: "u01", serviceId: "unknown", state: "unknown", latencyMs: null },
+  ];
+
+  assert.deepEqual(summarizeServiceAvailability(configured, results, true), {
+    online: 1,
+    offline: 1,
+    unavailable: 3,
+    unknown: 2,
+  });
+  assert.deepEqual(summarizeServiceAvailability(configured, results, false), {
+    online: 1,
+    offline: 1,
+    unavailable: 3,
+    unknown: null,
+  });
 });
 
 test("runs one trailing refresh when refresh requests arrive during an active poll", async () => {

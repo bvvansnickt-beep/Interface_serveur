@@ -2,7 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { HardwareConfig, ServerConfig, ServiceConfig } from "@/types/homelab";
+import type { HardwareConfig, PortalRuntimeConfig, ServerConfig, ServiceConfig } from "@/types/homelab";
 
 const defaultPath = path.join(process.cwd(), "config", "servers.json");
 const examplePath = path.join(process.cwd(), "config", "servers.example.json");
@@ -20,23 +20,25 @@ function requireString(value: unknown, pathLabel: string): string {
 
 function parseService(value: unknown, label: string): ServiceConfig {
   if (!isRecord(value)) throw new Error(`Configuration invalide : ${label} doit être un objet.`);
-  const url = requireString(value.url, `${label}.url`);
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
-    throw new Error(`Configuration invalide : ${label}.url doit être une URL absolue.`);
-  }
-  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-    throw new Error(`Configuration invalide : ${label}.url doit utiliser HTTP ou HTTPS.`);
-  }
-  if (parsedUrl.username || parsedUrl.password) {
-    throw new Error(`Configuration invalide : ${label}.url ne doit pas contenir d'identifiants.`);
+  const url = parseOptionalString(value.url, `${label}.url`);
+  if (url) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new Error(`Configuration invalide : ${label}.url doit être une URL absolue.`);
+    }
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      throw new Error(`Configuration invalide : ${label}.url doit utiliser HTTP ou HTTPS.`);
+    }
+    if (parsedUrl.username || parsedUrl.password) {
+      throw new Error(`Configuration invalide : ${label}.url ne doit pas contenir d'identifiants.`);
+    }
   }
   return {
     id: requireString(value.id, `${label}.id`),
     name: requireString(value.name, `${label}.name`),
-    url,
+    ...(url ? { url } : {}),
     icon: requireString(value.icon, `${label}.icon`),
     category: requireString(value.category, `${label}.category`),
     description: requireString(value.description, `${label}.description`),
@@ -60,13 +62,23 @@ function parseHardware(value: unknown, label: string): HardwareConfig | undefine
   };
 }
 
-function validateConfig(value: unknown): ServerConfig[] {
+function parseServices(value: unknown, label: string, serviceIds: Set<string>): ServiceConfig[] {
+  if (!Array.isArray(value)) throw new Error(`Configuration invalide : ${label} doit être un tableau.`);
+  return value.map((service: unknown, serviceIndex: number) => {
+    const parsed = parseService(service, `${label}[${serviceIndex}]`);
+    if (serviceIds.has(parsed.id)) throw new Error(`Configuration invalide : identifiant service dupliqué (${parsed.id}).`);
+    serviceIds.add(parsed.id);
+    return parsed;
+  });
+}
+
+function validateConfig(value: unknown): PortalRuntimeConfig {
   if (!isRecord(value) || !Array.isArray(value.servers) || value.servers.length === 0) {
     throw new Error("Configuration invalide : servers doit être un tableau non vide.");
   }
   const serverIds = new Set<string>();
   const serviceIds = new Set<string>();
-  return value.servers.map((entry: unknown, index: number): ServerConfig => {
+  const servers = value.servers.map((entry: unknown, index: number): ServerConfig => {
     const label = `servers[${index}]`;
     if (!isRecord(entry) || !Array.isArray(entry.services)) {
       throw new Error(`Configuration invalide : ${label} doit contenir un tableau services.`);
@@ -74,12 +86,7 @@ function validateConfig(value: unknown): ServerConfig[] {
     const id = requireString(entry.id, `${label}.id`);
     if (serverIds.has(id)) throw new Error(`Configuration invalide : identifiant serveur dupliqué (${id}).`);
     serverIds.add(id);
-    const services = entry.services.map((service: unknown, serviceIndex: number) => {
-      const parsed = parseService(service, `${label}.services[${serviceIndex}]`);
-      if (serviceIds.has(parsed.id)) throw new Error(`Configuration invalide : identifiant service dupliqué (${parsed.id}).`);
-      serviceIds.add(parsed.id);
-      return parsed;
-    });
+    const services = parseServices(entry.services, `${label}.services`, serviceIds);
     const metricsUrl = parseOptionalString(entry.metricsUrl, `${label}.metricsUrl`);
     if (metricsUrl) {
       let parsedMetricsUrl: URL;
@@ -104,9 +111,13 @@ function validateConfig(value: unknown): ServerConfig[] {
       services,
     };
   });
+  const unassignedServices = value.unassignedServices === undefined
+    ? []
+    : parseServices(value.unassignedServices, "unassignedServices", serviceIds);
+  return { servers, unassignedServices };
 }
 
-async function readConfig(filePath: string): Promise<ServerConfig[]> {
+async function readConfig(filePath: string): Promise<PortalRuntimeConfig> {
   const content = await readFile(filePath, "utf8");
   let data: unknown;
   try {
@@ -117,7 +128,7 @@ async function readConfig(filePath: string): Promise<ServerConfig[]> {
   return validateConfig(data);
 }
 
-export async function getServersConfig(): Promise<ServerConfig[]> {
+export async function getRuntimeConfig(): Promise<PortalRuntimeConfig> {
   const configuredPath = process.env.CONFIG_PATH || defaultPath;
   const configPath = path.isAbsolute(configuredPath) ? configuredPath : path.resolve(process.cwd(), configuredPath);
   try {
@@ -128,4 +139,8 @@ export async function getServersConfig(): Promise<ServerConfig[]> {
     }
     throw error;
   }
+}
+
+export async function getServersConfig(): Promise<ServerConfig[]> {
+  return (await getRuntimeConfig()).servers;
 }

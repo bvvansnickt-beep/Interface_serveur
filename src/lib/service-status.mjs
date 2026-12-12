@@ -1,3 +1,5 @@
+export const UNASSIGNED_SERVER_ID = "__unassigned__";
+
 export function findServiceStatus(services, serverId, serviceId) {
   return services.find((service) => service.serverId === serverId && service.serviceId === serviceId);
 }
@@ -8,6 +10,25 @@ export function getServiceStateLabel(state) {
   if (state === "offline") return "OFFLINE";
   if (state === "error") return "ERROR";
   return "UNKNOWN";
+}
+
+export function summarizeServiceAvailability(configuredServices, services, hasSnapshot) {
+  const summary = { online: 0, offline: 0, unavailable: 0, unknown: 0 };
+  for (const configured of configuredServices) {
+    const result = findServiceStatus(services, configured.serverId, configured.serviceId);
+    if (!result) {
+      if (hasSnapshot) summary.unknown += 1;
+      continue;
+    }
+    if (result.state === "unknown") {
+      summary.unknown += 1;
+      continue;
+    }
+    if (result.state === "online") summary.online += 1;
+    else summary.unavailable += 1;
+    if (result.state === "offline") summary.offline += 1;
+  }
+  return { ...summary, unknown: hasSnapshot ? summary.unknown : null };
 }
 
 export function createRefreshQueue(refresh) {

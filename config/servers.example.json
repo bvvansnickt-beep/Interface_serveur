@@ -26,5 +26,28 @@
         }
       ]
     }
+  ],
+  "unassignedServices": [
+    {
+      "id": "downtify",
+      "name": "Downtify",
+      "icon": "downtify-light",
+      "category": "MEDIA",
+      "description": "Hôte et URL d’accès à confirmer."
+    },
+    {
+      "id": "navidrome",
+      "name": "Navidrome",
+      "icon": "navidrome-light",
+      "category": "MEDIA",
+      "description": "Hôte et URL d’accès à confirmer."
+    },
+    {
+      "id": "nextcloud",
+      "name": "Nextcloud",
+      "icon": "nextcloud-light",
+      "category": "CLOUD",
+      "description": "Hôte et URL d’accès à confirmer."
+    }
   ]
 }

@@ -28,7 +28,7 @@ The portal makes agent and service requests on the server side only. `/api/metri
 - `config/servers.example.json`: non-private runtime-config example.
 - `docker-compose.yml`, `Dockerfile`: container deployment.
 
-The local runtime manifest currently defines U01 (Debian/CasaOS), U02 (Debian/Docker) and U03 (Windows). The navigation separates overview, rack infrastructure, services, monitoring, storage and read-only settings without adding another configuration source. Service cards are reused in the rack and catalogue. Service membership is listed in the [catalogue](04-services-auto-heberges.md); live state must be read from `/api/metrics`.
+The local runtime manifest currently defines U01 (Debian/CasaOS), U02 (Debian/Docker) and U03 (Windows). The navigation separates overview, rack infrastructure, services, monitoring, storage and read-only settings without adding another configuration source. The overview keeps agent and service states separate and can open a filtered rack faceplate for a node. Service cards are reused in the rack and catalogue; the catalogue groups them by host and configured category. Service membership is listed in the [catalogue](04-services-auto-heberges.md); live state must be read from `/api/metrics`.
 
 ## Freshness and failure behavior
 

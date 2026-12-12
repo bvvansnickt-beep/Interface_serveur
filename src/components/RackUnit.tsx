@@ -13,6 +13,7 @@ interface RackUnitProps {
   services: ServiceAvailabilityResult[];
   index: number;
   hasSnapshot: boolean;
+  searchMatch?: boolean;
 }
 
 interface HardwareRowProps {
@@ -36,7 +37,7 @@ function Temperature({ label, value, kind }: { label: string; value: number | nu
   return <div className="temperature-readout"><Thermometer aria-hidden="true" size={13} /><span>{label}</span><strong className={"mono tone-" + tone}>{formatTemperature(value)}</strong></div>;
 }
 
-export function RackUnit({ server, metrics, services, index, hasSnapshot }: RackUnitProps): React.JSX.Element {
+export function RackUnit({ server, metrics, services, index, hasSnapshot, searchMatch }: RackUnitProps): React.JSX.Element {
   const isOnline = metrics?.agentOnline === true;
   const stateUnknown = !metrics || metrics.agentStatus === "unconfigured";
   const ramPercent = ratio(metrics?.ramUsedGb ?? null, metrics?.ramTotalGb ?? null);
@@ -52,15 +53,19 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
   const hardware = server.hardware;
   const serviceCount = server.services.length;
   const onlineServices = hasSnapshot ? services.filter((service) => service.serverId === server.id && service.state === "online").length : null;
-  const serial = "HL-" + (server.rackUnit ?? String(index + 1).padStart(2, "0")) + "-" + server.id.slice(0, 4).toUpperCase();
+  const rackPosition = server.rackUnit ?? "U" + String(index + 1).padStart(2, "0");
+  const unitStyle = rackPosition.toLowerCase();
 
   return (
-    <article className={"rack-unit rack-unit--" + state} aria-labelledby={"unit-title-" + server.id}>
+    <article className={"rack-unit rack-unit--" + state + " rack-unit--" + unitStyle + (searchMatch === true ? " rack-unit--search-match" : "")} aria-labelledby={"unit-title-" + server.id}>
       <span className="rack-screw rack-screw--top" aria-hidden="true" />
       <span className="rack-screw rack-screw--bottom" aria-hidden="true" />
+      <span className="rack-screw rack-screw--top-right" aria-hidden="true" />
+      <span className="rack-screw rack-screw--bottom-right" aria-hidden="true" />
       <div className="rack-face">
         <div className="rack-unit-topline">
-          <span>{serial}</span>
+          <span>HLP / {rackPosition} · CONTROL NODE</span>
+          <span className="rack-vent-array" aria-hidden="true">{Array.from({ length: 12 }, (_, slot) => <i key={slot} />)}</span>
           <span>19 IN · 1U · {String(index + 1).padStart(2, "0")} / 03</span>
         </div>
 
@@ -108,12 +113,12 @@ export function RackUnit({ server, metrics, services, index, hasSnapshot }: Rack
           <section className="rack-services" aria-label={"Services de " + server.name}>
             <div className="rack-subhead"><span>SERVICES HÉBERGÉS</span><small>{onlineServices === null ? "--" : String(onlineServices).padStart(2, "0")} / {String(serviceCount).padStart(2, "0")} EN LIGNE</small></div>
             {serviceCount > 0
-              ? <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} status={findServiceStatus(services, server.id, service.id)} />)}</div>
+              ? <div className="service-grid">{server.services.map((service) => <ServiceTile key={service.id} service={service} serverName={server.name} status={findServiceStatus(services, server.id, service.id)} />)}</div>
               : <div className="service-empty"><span>AUCUN SERVICE DÉCLARÉ</span><small>Ajouter des services dans la configuration du nœud.</small></div>}
           </section>
         </div>
 
-        <div className="rack-bottomline"><span>NODE ID <b>{server.id.toUpperCase()}</b></span><span>{stateSubline}</span><span>{server.rackUnit ?? "RACK"} / 1U</span></div>
+        <div className="rack-bottomline"><span>ASSET POSITION <b>{rackPosition}</b></span><span>{stateSubline}</span><span>19 IN / 1U</span></div>
       </div>
     </article>
   );
